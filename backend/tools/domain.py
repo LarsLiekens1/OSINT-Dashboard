@@ -1,8 +1,11 @@
 # Domain recon: WHOIS (via RDAP, with classic WHOIS as fallback), DNS records,
 # subdomains via certificate transparency (crt.sh) and a quick look at the website itself.
 import asyncio
+import base64
+import hashlib
 import html
 import re
+from urllib.parse import quote, urljoin
 
 import dns.asyncresolver
 import dns.exception
@@ -12,6 +15,7 @@ from fastapi import APIRouter, HTTPException, Query
 import history
 import net
 import validate
+from murmur import murmur3_32
 
 router = APIRouter()
 
@@ -155,6 +159,39 @@ async def fetch_text(url: str) -> str | None:
     return r.text.strip()[:3000] or None
 
 
+async def favicon(page: str, final_url: str) -> dict | None:
+    # Find the favicon (<link rel="icon" href="..."> or /favicon.ico) and compute Shodan's hash:
+    # murmur3 of the base64-encoded icon. Same hash = same website software/brand on another server,
+    # which can reveal forgotten test servers or the real server behind a CDN.
+    href = None
+    for tag in re.finditer(r"<link\b[^>]*>", page, re.I):
+        rel = re.search(r"rel=[\"']([^\"']+)", tag[0], re.I)
+        # Only rel="icon" / "shortcut icon", not "apple-touch-icon", "mask-icon", "fluid-icon"...
+        if rel and "icon" in rel[1].lower().split():
+            href = re.search(r"href=[\"']([^\"']+)", tag[0], re.I)
+            if href:
+                break
+    url = urljoin(final_url, href[1] if href else "/favicon.ico")
+    if not url.startswith(("http://", "https://")):
+        return None  # e.g. an inline data: URL
+    try:
+        r = await net.get(url, timeout=8)
+    except HTTPException:
+        return None
+    if r.status_code != 200 or not r.content or len(r.content) > 500_000 or "html" in r.headers.get("content-type", ""):
+        return None
+    h = murmur3_32(base64.encodebytes(r.content))
+    fofa_query = base64.b64encode(f'icon_hash="{h}"'.encode()).decode()
+    return {
+        "url": url,
+        "size": len(r.content),
+        "hash": h,
+        "md5": hashlib.md5(r.content).hexdigest(),
+        "shodan": f"https://www.shodan.io/search?query=http.favicon.hash%3A{h}",
+        "fofa": f"https://en.fofa.info/result?qbase64={quote(fofa_query)}",
+    }
+
+
 async def website(domain: str) -> dict:
     # Visit the homepage once (HTTPS first, then HTTP) and look at what it reveals
     try:
@@ -169,7 +206,9 @@ async def website(domain: str) -> dict:
     title = re.search(r"<title[^>]*>(.*?)</title>", page, re.I | re.S)
     generator = re.search(r"<meta[^>]+name=[\"']generator[\"'][^>]+content=[\"']([^\"']+)", page, re.I)
     base = f"{r.url.scheme}://{r.url.host}"
-    robots, security_txt = await asyncio.gather(fetch_text(f"{base}/robots.txt"), fetch_text(f"{base}/.well-known/security.txt"))
+    robots, security_txt, icon = await asyncio.gather(
+        fetch_text(f"{base}/robots.txt"), fetch_text(f"{base}/.well-known/security.txt"), favicon(page, str(r.url)),
+    )
     present = {name: h[name][:300] for name in SECURITY_HEADERS if name in h}
     return {
         "final url": str(r.url),
@@ -186,6 +225,30 @@ async def website(domain: str) -> dict:
         },
         "robots.txt": robots,
         "security.txt": security_txt,
+        "favicon": icon,
+    }
+
+
+# ---------- breaches of the domain itself ----------
+
+async def domain_breaches(domain: str) -> dict:
+    # Was this website/company itself ever breached? (XposedOrNot, free, no key)
+    try:
+        d = await net.get_json("https://api.xposedornot.com/v1/breaches", params={"domain": domain}, timeout=15)
+    except HTTPException as e:
+        return {"error": e.detail}
+    items = d.get("exposedBreaches") or []
+    return {
+        "count": len(items),
+        "breaches": [{
+            "name": b.get("breachID"),
+            "date": (b.get("breachedDate") or "")[:10],
+            "records": b.get("exposedRecords"),
+            "exposed data": b.get("exposedData") or [],
+            "password storage": b.get("passwordRisk"),
+            "verified": b.get("verified"),
+            "description": (b.get("exposureDescription") or "")[:500],
+        } for b in items],
     }
 
 
@@ -194,6 +257,9 @@ async def domain_recon(domain: str = Query(..., max_length=260)):
     # "www.example.com" -> "example.com": WHOIS and subdomains are about the main domain
     domain = validate.domain(domain).removeprefix("www.")
     # Run the three parts in parallel; each part has its own error message
-    who, records, subs, web = await asyncio.gather(whois(domain), dns_records(domain), subdomains(domain), website(domain))
-    history.add("domain", domain, f"{subs.get('count', '?')} subdomains, {len(records.get('A', []))} A records")
-    return {"domain": domain, "whois": who, "dns": records, "subdomains": subs, "web": web}
+    who, records, subs, web, leaks = await asyncio.gather(
+        whois(domain), dns_records(domain), subdomains(domain), website(domain), domain_breaches(domain),
+    )
+    history.add("domain", domain, f"{subs.get('count', '?')} subdomains, {len(records.get('A', []))} A records"
+                + (f", {leaks['count']} breaches" if leaks.get("count") else ""))
+    return {"domain": domain, "whois": who, "dns": records, "subdomains": subs, "web": web, "breaches": leaks}
