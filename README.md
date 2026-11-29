@@ -1,4 +1,4 @@
-# OSINT Dashboard
+﻿# OSINT Dashboard
 
 ```
   ____  _____ _____ _   _ _______
@@ -9,10 +9,10 @@
  \____/|_____/|_____|_| \_|  |_|   D A S H B O A R D
 ```
 
-A self-built **OSINT dashboard**: one web application with eight OSINT tools, each on its own page.
+A self-built **OSINT dashboard**: one web application with nine OSINT tools, each on its own page.
 I wrote all the tools myself, inspired by well-known tools such as Sherlock and exiftool.
 
-**Stack:** Python 3.12 · FastAPI · httpx (async) · SQLite · React · Vite · Tailwind · Leaflet · Docker
+**Stack:** Python 3.12 Â· FastAPI Â· httpx (async) Â· SQLite Â· React Â· Vite Â· Tailwind Â· Leaflet Â· Docker
 
 ![Home](docs/screenshots/home.png)
 
@@ -30,6 +30,7 @@ I wrote all the tools myself, inspired by well-known tools such as Sherlock and 
 | **Domain recon** | WHOIS, DNS records (A, AAAA, MX, TXT, NS, CNAME, SOA) and subdomains | RDAP / WHOIS, DNS, crt.sh |
 | **IP lookup** | Geolocation, ASN/ISP, proxy and hosting detection, reverse DNS, map | ip-api.com (or ipinfo.io with a token) |
 | **Email check** | Format, MX records, disposable domain, free provider, role address | DNS + local list |
+| **Email breach** | Which known data breaches an email appears in, when, and what data leaked (never the passwords) | XposedOrNot |
 | **Password breach** | Checks whether a password has been leaked, using k-anonymity | Have I Been Pwned |
 | **Phone info** | Country, type, original carrier, validity, timezone, formats | Local (phonenumbers) |
 | **Wayback lookup** | First snapshot and the 100 most recent snapshots of a URL | Wayback Machine (CDX API) |
@@ -79,7 +80,7 @@ python -m venv .venv
   +---------------------------------------+
   |  API      http://127.0.0.1:8000/api   |
   |  Docs     http://127.0.0.1:8000/docs  |
-  |  Tools    8 loaded                    |
+  |  Tools    9 loaded                    |
   +---------------------------------------+
 
   TIME      METHOD  STATUS    TOOK  PATH
@@ -179,6 +180,17 @@ Private addresses (192.168.x.x, ...) are recognised and never sent to an externa
 Checks the format (lengths according to RFC 5321), the MX records (including "null MX" and the fallback to the
 A record) and a list of disposable domains (`backend/data/disposable_domains.txt`). **No** email is sent.
 
+### Email breach
+![Email breach](docs/screenshots/breach.png)
+
+Looks up which known data breaches an email address appears in, using the free **XposedOrNot** database (no API key).
+For every breach it shows the name, year, number of records, industry, a description, which data types leaked, and how
+the passwords were stored (plaintext / hashed). It also aggregates an overall risk score and every unique data type.
+
+It deliberately **never returns the actual passwords**. The only sources for plaintext passwords are stolen credential
+dumps, and a "look up the password for this email" tool would work for anyone's address, not just your own â€” so that is
+not built. Use this tool to see *where* to change your password, and the Password breach tool to test a specific one.
+
 ### Password breach check (k-anonymity)
 ![Password](docs/screenshots/password.png)
 
@@ -212,22 +224,22 @@ snapshot and the 100 most recent ones, filterable by year.
 
 ```
 OSINT-Dashboard/
-├── start.bat                # Windows: start everything + open the browser
-├── backend/
-│   ├── main.py              # FastAPI app: routers, logging, error handling
-│   ├── run.py               # entry point: ASCII banner + uvicorn
-│   ├── config.py            # settings from .env
-│   ├── net.py               # shared httpx client (User-Agent, timeouts, errors)
-│   ├── validate.py          # input validation (domains, IPs)
-│   ├── history.py           # SQLite history + endpoints
-│   ├── terminal.py          # banner and coloured request log
-│   ├── data/                # sites.json, disposable domains, database
-│   └── tools/               # one module per tool, each with its own /api/<tool>
-├── frontend/
-│   ├── src/pages/           # one page per tool + Home + History
-│   ├── src/components/      # sidebar, UI building blocks, map, export
-│   └── nginx.conf           # production: static files + /api proxy
-└── docker-compose.yml
+â”œâ”€â”€ start.bat                # Windows: start everything + open the browser
+â”œâ”€â”€ backend/
+â”‚   â”œâ”€â”€ main.py              # FastAPI app: routers, logging, error handling
+â”‚   â”œâ”€â”€ run.py               # entry point: ASCII banner + uvicorn
+â”‚   â”œâ”€â”€ config.py            # settings from .env
+â”‚   â”œâ”€â”€ net.py               # shared httpx client (User-Agent, timeouts, errors)
+â”‚   â”œâ”€â”€ validate.py          # input validation (domains, IPs)
+â”‚   â”œâ”€â”€ history.py           # SQLite history + endpoints
+â”‚   â”œâ”€â”€ terminal.py          # banner and coloured request log
+â”‚   â”œâ”€â”€ data/                # sites.json, disposable domains, database
+â”‚   â””â”€â”€ tools/               # one module per tool, each with its own /api/<tool>
+â”œâ”€â”€ frontend/
+â”‚   â”œâ”€â”€ src/pages/           # one page per tool + Home + History
+â”‚   â”œâ”€â”€ src/components/      # sidebar, UI building blocks, map, export
+â”‚   â””â”€â”€ nginx.conf           # production: static files + /api proxy
+â””â”€â”€ docker-compose.yml
 ```
 
 ## API
@@ -236,17 +248,18 @@ OSINT-Dashboard/
 |---|---|---|
 | GET | `/api/health` | Status + loaded tools |
 | GET | `/api/username/stream?username=` | SSE stream with results |
-| POST | `/api/metadata` · `/api/metadata/clean` | Upload (multipart `file`) |
+| POST | `/api/metadata` Â· `/api/metadata/clean` | Upload (multipart `file`) |
 | GET | `/api/domain?domain=` | WHOIS + DNS + subdomains |
 | GET | `/api/ip?ip=` | IP or hostname |
 | GET | `/api/email?email=` | Email check |
+| GET | `/api/breach?email=` | Which breaches an email is in |
 | POST | `/api/password` | `{"password": "..."}` |
 | GET | `/api/phone?number=&region=BE` | Number info |
 | GET | `/api/wayback?url=` | Snapshots |
-| GET / DELETE | `/api/history` · `/api/history/{id}` | History |
+| GET / DELETE | `/api/history` Â· `/api/history/{id}` | History |
 
 ## Security in short
-- Input validation on every endpoint (regex, length limits, `ipaddress`, IDN → punycode).
+- Input validation on every endpoint (regex, length limits, `ipaddress`, IDN â†’ punycode).
 - No shell commands: WHOIS goes through a socket and DNS through `dnspython`, so no command injection.
 - SQL with parameters (`?`), so no SQL injection.
 - Uploads are limited in size and type and checked for magic bytes, with protection against decompression bombs.

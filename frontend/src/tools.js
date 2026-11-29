@@ -5,6 +5,7 @@ export const TOOLS = [
   { id: 'domain', name: 'Domain recon', badge: 'DNS', desc: 'WHOIS (RDAP), DNS records and subdomains via crt.sh.' },
   { id: 'ip', name: 'IP lookup', badge: 'IP', desc: 'Geolocation, ASN/ISP and reverse DNS of an IP address.' },
   { id: 'email', name: 'Email check', badge: 'MX', desc: 'Format, MX records and disposable domain detection.' },
+  { id: 'breach', name: 'Email breach', badge: 'LK', desc: 'Which data breaches is an email in? Never shows passwords (HIBP alternative).' },
   { id: 'password', name: 'Password breach', badge: '***', desc: 'Check whether a password has been leaked using k-anonymity (HIBP).' },
   { id: 'phone', name: 'Phone info', badge: '+32', desc: 'Country, type, carrier and validity of a phone number.' },
   { id: 'wayback', name: 'Wayback lookup', badge: 'WB', desc: 'Old snapshots of a URL via the Wayback Machine.' },
