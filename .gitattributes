@@ -1,0 +1,4 @@
+# Consistente line endings (LF) in de repo, ook vanop Windows
+* text=auto eol=lf
+*.png binary
+*.jpg binary
