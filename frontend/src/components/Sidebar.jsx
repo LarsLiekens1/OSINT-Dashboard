@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { TOOLS } from '../tools.js'
+import { GROUPS, TOOLS } from '../tools.js'
 
 // Menu item style; the active item gets a green accent
 const linkClass = ({ isActive }) =>
@@ -26,11 +26,15 @@ export default function Sidebar() {
         <NavLink to="/" end className={linkClass}>
           <Badge>~</Badge> Home
         </NavLink>
-        <div className="px-3 pb-1 pt-4 font-mono text-[10px] uppercase tracking-widest text-zinc-600">Tools</div>
-        {TOOLS.map((t) => (
-          <NavLink key={t.id} to={`/${t.id}`} className={linkClass}>
-            <Badge>{t.badge}</Badge> {t.name}
-          </NavLink>
+        {GROUPS.map((group) => (
+          <div key={group}>
+            <div className="px-3 pb-1 pt-4 font-mono text-[10px] uppercase tracking-widest text-zinc-600">{group}</div>
+            {TOOLS.filter((t) => t.group === group).map((t) => (
+              <NavLink key={t.id} to={`/${t.id}`} className={linkClass}>
+                <Badge>{t.badge}</Badge> {t.name}
+              </NavLink>
+            ))}
+          </div>
         ))}
         <div className="px-3 pb-1 pt-4 font-mono text-[10px] uppercase tracking-widest text-zinc-600">Other</div>
         <NavLink to="/history" className={linkClass}>

@@ -9,7 +9,8 @@
  \____/|_____/|_____|_| \_|  |_|   D A S H B O A R D
 ```
 
-A self-built **OSINT dashboard**: one web application with ten OSINT tools, each on its own page.
+A self-built **OSINT dashboard**: one web application with fifteen OSINT tools, each on its own page, grouped in
+*People & accounts*, *Infrastructure*, *Files & images* and *Search & money*.
 I wrote all the tools myself, inspired by well-known tools such as Sherlock and exiftool.
 
 **Stack:** Python 3.12 · FastAPI · httpx (async) · SQLite · React · Vite · Tailwind · Leaflet · Docker
@@ -25,16 +26,25 @@ I wrote all the tools myself, inspired by well-known tools such as Sherlock and 
 
 | Tool | What it does | Source (free) |
 |---|---|---|
-| **Username search** | Searches a username on 470 validated sites (incl. Instagram, TikTok, X, YouTube, Twitch, Threads, Pinterest, Mastodon, GitHub), with live results via SSE | The sites themselves; list partly imported from Sherlock & Maigret |
-| **Metadata extractor** | Metadata and GPS location (with address and map) from photos incl. iPhone HEIC, videos (MP4/MOV), PDF and docx, plus downloading a cleaned version | Local (Pillow, pillow-heif, pypdf) + OpenStreetMap for the address |
-| **Domain recon** | WHOIS, DNS records (A, AAAA, MX, TXT, NS, CNAME, SOA), subdomains, website security headers, robots.txt and security.txt | RDAP / WHOIS, DNS, crt.sh, the website |
-| **IP lookup** | Geolocation, ASN/ISP, proxy and hosting detection, reverse DNS, map | ip-api.com (or ipinfo.io with a token) |
+| ***People & accounts*** | | |
+| **Username search** | Searches a username on 470 validated sites (incl. Instagram, TikTok, X, YouTube, Twitch, Threads, Pinterest, Mastodon, GitHub) with live results, generates username variants from a real name, downloadable report | The sites themselves; list partly imported from Sherlock & Maigret |
+| **GitHub OSINT** | Profile, email addresses from commits, the real timezone from git, activity pattern per hour/weekday | GitHub API (optional free token) |
+| **Account check** | On which services an email is registered (silent checks, no reset emails) + public Gravatar profile | Spotify, WordPress, Adobe, Gravatar |
 | **Email check** | Format, MX records, disposable domain, free provider, role address | DNS + local list |
 | **Email breach** | Which known data breaches an email appears in, when, and what data leaked (never the passwords) | XposedOrNot |
 | **Password breach** | Checks whether a password has been leaked, using k-anonymity | Have I Been Pwned |
 | **Phone info** | Country, type, original carrier, validity, timezone, formats | Local (phonenumbers) |
+| ***Infrastructure*** | | |
+| **Domain recon** | WHOIS, DNS, subdomains, security headers, robots.txt/security.txt, favicon hash, breaches of the domain | RDAP / WHOIS, DNS, crt.sh, the website, XposedOrNot |
+| **IP lookup** | Geolocation, ASN/ISP, reverse DNS, open ports, detected software and possible CVEs, map | ip-api.com, Shodan InternetDB |
+| **ASN lookup** | Which IP ranges an organisation owns, number of addresses, upstream providers | RIPEstat |
 | **Wayback lookup** | First snapshot and the 100 most recent snapshots of a URL | Wayback Machine (CDX API) |
+| ***Files & images*** | | |
+| **Metadata extractor** | Metadata and GPS location (with address and map) from photos incl. iPhone HEIC, videos (MP4/MOV), PDF and docx, plus downloading a cleaned version | Local (Pillow, pillow-heif, pypdf) + OpenStreetMap |
+| **Reverse image** | Where does an image appear online? Links with tips per engine (no face search) | Google Lens, Bing, Yandex, TinEye, SauceNAO |
+| ***Search & money*** | | |
 | **Dork generator** | Ready-made Google/Bing/DuckDuckGo queries for a domain, email, name or phone number | None (only builds links) |
+| **Crypto address** | Balance, value in EUR/USD and transactions of a Bitcoin or Ethereum address | mempool.space, Blockscout, CoinGecko |
 
 Also included:
 - **Search history** in SQLite: filter, delete single items, clear everything and search again. Passwords are never stored.
@@ -81,7 +91,7 @@ python -m venv .venv
   +---------------------------------------+
   |  API      http://127.0.0.1:8000/api   |
   |  Docs     http://127.0.0.1:8000/docs  |
-  |  Tools    10 loaded                   |
+  |  Tools    15 loaded                   |
   +---------------------------------------+
 
   TIME      METHOD  STATUS    TOOK  PATH
@@ -120,6 +130,7 @@ View the logs with `docker compose logs -f backend`.
 | `MAX_UPLOAD_MB` | `10` | Max upload size for photos and documents in the metadata tool |
 | `MAX_VIDEO_MB` | `100` | Max upload size for videos in the metadata tool |
 | `IPINFO_TOKEN` | *(empty)* | Optional: use ipinfo.io (HTTPS) instead of ip-api.com |
+| `GITHUB_TOKEN` | *(empty)* | Optional free token: GitHub limit from 60 to 5000 requests/hour |
 | `CORS_ORIGINS` | `http://localhost:5173` | Frontends allowed to call the API |
 
 ---
@@ -168,6 +179,40 @@ per client, so the sites don't get spammed.
 > Some big sites (Reddit, Facebook, LinkedIn, Etsy, ...) are not included: they sit behind bot protection
 > (Cloudflare/Akamai) that recognises scripts by more than just the User-Agent.
 
+**Username variants.** Often you only know a real name. "Jan Peeters" becomes `janpeeters`, `jan.peeters`,
+`jpeeters`, `peetersj`, ... and Dutch/Flemish name particles are handled ("Zoë Van den Broeck" → `zoevandenbroeck`,
+but also `zoebroeck`). One click on a variant starts the search.
+
+**Report.** After a search, *report .md* downloads a Markdown report with all found profiles per category, what
+couldn't be checked, and a reminder that "found" still needs manual verification.
+
+### GitHub OSINT
+![GitHub OSINT](docs/screenshots/github.png)
+
+- **Emails from commits:** git writes the author's name and email into every commit. The tool reads the commits of
+  the user's most recently pushed repositories and lists every address (GitHub's private `noreply` addresses are marked).
+- **The real timezone:** the GitHub API shows commit times in UTC, but the `.patch` of a commit still contains the
+  original `Date: ... -0700` line from the author's computer. The tool reads only the first few KB of the 6 most
+  recent patches.
+- **Activity pattern:** public events + commit times per hour (UTC) and per weekday. The quietest 6 hours are assumed
+  to be the night (01:00-07:00 local time), which gives an estimated timezone. Tested on a well-known developer whose
+  profile says "San Francisco Bay Area": git gave UTC-07:00/-08:00 (Pacific time), the activity estimate UTC-06:00.
+- Without a token GitHub allows 60 API requests per hour (~8 lookups). A free `GITHUB_TOKEN` (no scopes) raises that
+  to 5000.
+
+### Account check (email → services)
+![Account check](docs/screenshots/accounts.png)
+
+Many websites reveal whether an email address has an account: the sign-up form says *"this email is already in use"*,
+or the first login step shows the login methods of an existing account. This tool uses only such **silent** checks
+(Spotify sign-up validation, WordPress.com login options, Adobe login step) plus the public **Gravatar** profile,
+which can contain a name, employer, location and linked X/LinkedIn/GitHub/Instagram accounts.
+
+Many OSINT tools abuse *"forgot password"* forms for this. That sends a reset email to the owner (they notice someone
+is looking) and misuses the website, so it is deliberately not used. Each check was validated with a made-up address
+(not registered everywhere) and a common one (registered everywhere). The lesson for website builders: always answer
+"if an account exists, you'll get an email", whatever the address.
+
 ### Metadata extractor
 ![Metadata](docs/screenshots/metadata.png)
 
@@ -209,6 +254,12 @@ must match the extension). There is a pixel limit against decompression bombs an
   (`Server`, `X-Powered-By`, `<meta name="generator">`), checks six security headers (HSTS, CSP, X-Frame-Options,
   X-Content-Type-Options, Referrer-Policy, Permissions-Policy) with a short explanation of each missing one, and shows
   `robots.txt` and `.well-known/security.txt`.
+- **Favicon hash:** Shodan indexes web servers by the MurmurHash3 of their base64-encoded favicon
+  (`http.favicon.hash`). The hash is computed with a small pure-Python murmur3 (`backend/murmur.py`, checked against
+  the reference values), with links to search Shodan and FOFA for other servers with the same icon: this can reveal
+  forgotten test servers or the real server behind a CDN.
+- **Breaches of the domain:** was the website/company itself ever breached? (XposedOrNot) For example dropbox.com
+  shows the 2012 breach of 68 million accounts.
 
 ![Domain recon - website](docs/screenshots/domain-web.png)
 
@@ -217,6 +268,17 @@ must match the extension). There is a pixel limit against decompression bombs an
 
 Works with IPv4, IPv6 or a hostname. A **reverse DNS** lookup (PTR record) gives the hostname of the IP.
 Private addresses (192.168.x.x, ...) are recognised and never sent to an external API.
+
+**Open ports** come from **Shodan InternetDB** (free, no key): Shodan scans the whole internet continuously, and this
+tool only *reads* those results - it never scans anything itself. Risky services (RDP, SMB, databases, Redis, ...)
+are highlighted. The CVE list is derived from the detected software versions, so it shows *possible* vulnerabilities,
+not confirmed ones. Try `scanme.nmap.org`, the official test server of the Nmap project.
+
+### ASN lookup
+An ASN (Autonomous System Number) is the "ID" of a network on the internet, e.g. AS13335 = Cloudflare. Enter an ASN,
+an IP address or an organisation name ("telenet") and the tool shows the owner, every announced IPv4/IPv6 range, the
+number of IPv4 addresses and the upstream providers it buys transit from. Clicking a range opens it in IP lookup.
+Source: the RIPEstat Data API (free, no key).
 
 ### Email check
 Checks the format (lengths according to RFC 5321), the MX records (including "null MX" and the fallback to the
@@ -270,6 +332,22 @@ Builds ready-made search engine queries ("Google dorks") for a target. The type 
 Every query has a copy button and links for Google, Bing and DuckDuckGo. The tool itself makes **no requests at all**:
 it only builds links, you decide what to open. Quotes in the input are removed so they can't break out of the query.
 
+### Reverse image
+![Reverse image](docs/screenshots/reverse-image.png)
+
+Paste an image URL and get links to Google Lens, Bing Visual Search, Yandex, TinEye and SauceNAO, with what each one is
+best at (TinEye for example can sort by *oldest*, which often reveals the original source). The tool makes no
+requests itself. **Face search engines such as PimEyes are deliberately left out**: finding every photo of a person's
+face is a stalking tool, not OSINT practice.
+
+### Crypto address
+![Crypto address](docs/screenshots/crypto.png)
+
+Blockchains are public ledgers: anyone can read every transaction ever made. For a Bitcoin address (`1...`, `3...`,
+`bc1...`, via mempool.space) or an Ethereum address (`0x...`, via Blockscout) the tool shows the balance, its value in
+EUR/USD (CoinGecko), the totals and the latest 25 transactions, including ENS names such as `vitalik.eth`.
+Crypto is *pseudonymous*, not anonymous.
+
 ### History
 ![History](docs/screenshots/history.png)
 
@@ -288,6 +366,7 @@ OSINT-Dashboard/
 │   ├── validate.py          # input validation (domains, IPs)
 │   ├── history.py           # SQLite history + endpoints
 │   ├── terminal.py          # banner and coloured request log
+│   ├── murmur.py            # MurmurHash3 for Shodan favicon hashes
 │   ├── data/                # sites.json, disposable domains, database
 │   ├── scripts/             # import_sites.py: import + validate sites from Sherlock/Maigret
 │   └── tools/               # one module per tool, each with its own /api/<tool>
@@ -313,6 +392,12 @@ OSINT-Dashboard/
 | GET | `/api/phone?number=&region=BE` | Number info |
 | GET | `/api/wayback?url=` | Snapshots |
 | GET | `/api/dorks?target=&kind=auto` | Search engine dorks |
+| GET | `/api/username/permutations?name=` | Username variants from a real name |
+| GET | `/api/github?username=` | GitHub OSINT |
+| GET | `/api/accounts?email=` | Services an email is registered on |
+| GET | `/api/asn?query=` | ASN, IP ranges and upstreams |
+| GET | `/api/reverse-image?url=` | Reverse image search links |
+| GET | `/api/crypto?address=` | Bitcoin / Ethereum address |
 | GET / DELETE | `/api/history` · `/api/history/{id}` | History |
 
 ## Security in short
