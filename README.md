@@ -9,7 +9,7 @@
  \____/|_____/|_____|_| \_|  |_|   D A S H B O A R D
 ```
 
-A self-built **OSINT dashboard**: one web application with fifteen OSINT tools, each on its own page, grouped in
+A self-built **OSINT dashboard**: one web application with seventeen OSINT tools, each on its own page, grouped in
 *People & accounts*, *Infrastructure*, *Files & images* and *Search & money*.
 I wrote all the tools myself, inspired by well-known tools such as Sherlock and exiftool.
 
@@ -34,6 +34,8 @@ I wrote all the tools myself, inspired by well-known tools such as Sherlock and 
 | **Email breach** | Which known data breaches an email appears in, when, and what data leaked (never the passwords) | XposedOrNot |
 | **Password breach** | Checks whether a password has been leaked, using k-anonymity | Have I Been Pwned |
 | **Phone info** | Country, type, original carrier, validity, timezone, formats | Local (phonenumbers) |
+| **Discord OSINT** | Creation date from a Discord ID, the server behind an invite, online members via the public widget | Discord public API |
+| **Breach demo** | Shows what combolists and stealer logs look like, using fictional sample data (for presentations) | Local (synthetic data) |
 | ***Infrastructure*** | | |
 | **Domain recon** | WHOIS, DNS, subdomains, security headers, robots.txt/security.txt, favicon hash, breaches of the domain | RDAP / WHOIS, DNS, crt.sh, the website, XposedOrNot |
 | **IP lookup** | Geolocation, ASN/ISP, reverse DNS, open ports, detected software and possible CVEs, map | ip-api.com, Shodan InternetDB |
@@ -91,7 +93,7 @@ python -m venv .venv
   +---------------------------------------+
   |  API      http://127.0.0.1:8000/api   |
   |  Docs     http://127.0.0.1:8000/docs  |
-  |  Tools    15 loaded                   |
+  |  Tools    17 loaded                   |
   +---------------------------------------+
 
   TIME      METHOD  STATUS    TOOK  PATH
@@ -212,6 +214,34 @@ Many OSINT tools abuse *"forgot password"* forms for this. That sends a reset em
 is looking) and misuses the website, so it is deliberately not used. Each check was validated with a made-up address
 (not registered everywhere) and a common one (registered everywhere). The lesson for website builders: always answer
 "if an account exists, you'll get an email", whatever the address.
+
+### Discord OSINT
+![Discord OSINT](docs/screenshots/discord.png)
+
+Uses only Discord's **public** endpoints, no bot and no login:
+- **Discord ID → creation date:** every Discord ID (user, server or message) is a "snowflake" whose top bits encode
+  the exact creation time. The tool decodes it with pure math, no request needed.
+- **Invite link → server:** an invite (`discord.gg/python` or a code) reveals the server name, member and online
+  counts, boost level, verification level, vanity URL and which channel the invite points to.
+- **Server widget:** if an admin enabled the public widget, the tool lists the channels and the members who are
+  online right now.
+
+Reading an arbitrary user's profile, their servers or message history needs a bot inside that server, so it is
+deliberately not built.
+
+### Breach demo
+![Breach demo](docs/screenshots/breach-demo.png)
+
+A teaching page for presentations. It shows the **anatomy** of leaked data - a combolist line (`email:password`) and
+a full **stealer log** (saved logins, autofill, cookies, crypto wallets) - so an audience understands what a breach
+really exposes. Every record is **fictional and generated in code** (reserved `example.*` domains, made-up
+passwords); no real breach data is used and no real person is exposed. Passwords are masked by default, with a
+"reveal" button for the live moment. For checking a *real* email or password safely, the Email breach and Password
+breach tools are the right ones.
+
+This is a deliberate line: the dashboard never looks up the real passwords behind an email. That is what commercial
+grey-market sites do; their source is stolen credential dumps and such a tool works against anyone. The demo teaches
+the same lesson without any of that.
 
 ### Metadata extractor
 ![Metadata](docs/screenshots/metadata.png)
@@ -398,6 +428,8 @@ OSINT-Dashboard/
 | GET | `/api/asn?query=` | ASN, IP ranges and upstreams |
 | GET | `/api/reverse-image?url=` | Reverse image search links |
 | GET | `/api/crypto?address=` | Bitcoin / Ethereum address |
+| GET | `/api/discord?query=` | Discord ID, invite or server widget |
+| GET | `/api/breach-demo?reveal=` | Fictional breach sample data |
 | GET / DELETE | `/api/history` · `/api/history/{id}` | History |
 
 ## Security in short
