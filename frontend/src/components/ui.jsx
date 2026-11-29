@@ -114,6 +114,7 @@ export function KeyValue({ data }) {
 function formatValue(v) {
   if (v === null || v === undefined || v === '') return <span className="text-zinc-600">-</span>
   if (typeof v === 'boolean') return v ? 'ja' : 'nee'
+  if (Array.isArray(v) && v.every((x) => typeof x !== 'object')) return v.length ? v.join(', ') : '-'
   if (typeof v === 'object') return JSON.stringify(v)
   return String(v)
 }
