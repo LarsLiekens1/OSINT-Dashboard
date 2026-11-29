@@ -4,6 +4,7 @@ export const TOOLS = [
   { id: 'metadata', name: 'Metadata extractor', badge: 'EX', desc: 'Metadata + GPS location from photos (incl. iPhone HEIC), videos, PDF and docx, and strip it.' },
   { id: 'domain', name: 'Domain recon', badge: 'DNS', desc: 'WHOIS (RDAP), DNS records and subdomains via crt.sh.' },
   { id: 'ip', name: 'IP lookup', badge: 'IP', desc: 'Geolocation, ASN/ISP and reverse DNS of an IP address.' },
+  { id: 'asn', name: 'ASN lookup', badge: 'AS', desc: 'Which IP ranges does an organisation own? ASN, prefixes and upstream providers.' },
   { id: 'email', name: 'Email check', badge: 'MX', desc: 'Format, MX records and disposable domain detection.' },
   { id: 'breach', name: 'Email breach', badge: 'LK', desc: 'Which data breaches is an email in? Never shows passwords (HIBP alternative).' },
   { id: 'password', name: 'Password breach', badge: '***', desc: 'Check whether a password has been leaked using k-anonymity (HIBP).' },

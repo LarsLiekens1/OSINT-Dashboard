@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 import config
 import history
 import terminal
-from tools import breach, domain, dorks, email_check, ip, metadata, password, phone, username, wayback
+from tools import asn, breach, domain, dorks, email_check, ip, metadata, password, phone, username, wayback
 
 app = FastAPI(title="OSINT Dashboard API", version="1.0.0")
 
@@ -58,6 +58,7 @@ MODULES = {
     "metadata": metadata,
     "domain": domain,
     "ip": ip,
+    "asn": asn,
     "email": email_check,
     "breach": breach,
     "password": password,
