@@ -3,12 +3,14 @@
 import asyncio
 import json
 import re
+import time
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
 import config
+import history
 import net
 
 router = APIRouter()
@@ -85,16 +87,40 @@ async def search(username: str):
     # Async generator: levert elk resultaat zodra het binnen is
     yield sse({"type": "start", "username": username, "total": len(SITES)})
     sem = asyncio.Semaphore(config.USERNAME_CONCURRENCY)
+    found = 0
     async with net.client() as client:
         tasks = [asyncio.create_task(check_site(client, sem, s, username)) for s in SITES]
         try:
             for next_done in asyncio.as_completed(tasks):
-                yield sse({"type": "result", **(await next_done)})
+                result = await next_done
+                found += result["status"] == "found"
+                yield sse({"type": "result", **result})
         finally:
             # Sluit de gebruiker de pagina? Dan stoppen we de openstaande requests
             for t in tasks:
                 t.cancel()
-    yield sse({"type": "done"})
+    history.add("username", username, f"{found} van {len(SITES)} sites gevonden")
+    yield sse({"type": "done", "found": found})
+
+
+# Eenvoudige rate limit per client: max 5 zoekopdrachten per minuut (= max 250 requests naar sites)
+RATE_LIMIT, RATE_WINDOW = 5, 60
+_recent: dict[str, list[float]] = {}
+
+
+def allowed(client_ip: str) -> bool:
+    now = time.monotonic()
+    hits = [t for t in _recent.get(client_ip, []) if now - t < RATE_WINDOW]
+    if len(hits) >= RATE_LIMIT:
+        _recent[client_ip] = hits
+        return False
+    _recent[client_ip] = hits + [now]
+    return True
+
+
+async def rate_limited():
+    # Foutmelding als SSE-bericht, zodat de UI hem kan tonen (EventSource ziet geen HTTP-body)
+    yield sse({"type": "error", "message": f"Rate limit: max {RATE_LIMIT} zoekopdrachten per minuut. Wacht even."})
 
 
 @router.get("/username/sites")
@@ -103,10 +129,11 @@ def list_sites():
 
 
 @router.get("/username/stream")
-async def stream(username: str = Query(..., max_length=30)):
+async def stream(request: Request, username: str = Query(..., max_length=30)):
     username = validate(username)
+    client_ip = request.client.host if request.client else "?"
     return StreamingResponse(
-        search(username),
+        search(username) if allowed(client_ip) else rate_limited(),
         media_type="text/event-stream",
         # Geen caching/buffering, anders komen de events niet live binnen
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},

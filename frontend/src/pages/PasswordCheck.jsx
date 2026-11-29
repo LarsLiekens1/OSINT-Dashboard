@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PageHeader, ErrorBox, Card, KeyValue, Button, Input } from '../components/ui.jsx'
 import { postJson } from '../api.js'
+import ExportButtons from '../components/ExportButtons.jsx'
 
 export default function PasswordCheck({ tool }) {
   const [password, setPassword] = useState('')
@@ -56,7 +57,7 @@ export default function PasswordCheck({ tool }) {
               ? `[x] Dit wachtwoord kwam ${result['aantal keer gezien'].toLocaleString('nl-BE')} keer voor in datalekken. Gebruik het niet!`
               : '[ok] Niet gevonden in bekende datalekken (wat niet betekent dat het sterk is).'}
           </div>
-          <Card title="Technische details">
+          <Card title="Technische details" actions={<ExportButtons data={result} name="password-check" />}>
             <KeyValue data={result} />
           </Card>
         </div>

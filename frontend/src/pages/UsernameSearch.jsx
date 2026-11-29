@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { PageHeader, SearchForm, ErrorBox, Card, Pill, Button } from '../components/ui.jsx'
+import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, Pill, Button } from '../components/ui.jsx'
+import ExportButtons from '../components/ExportButtons.jsx'
 
 // Zelfde regel als de backend: zo krijg je meteen feedback zonder request
 const USERNAME_RE = /^[A-Za-z0-9._-]{1,30}$/
@@ -11,7 +12,7 @@ const STATUS = {
 }
 
 export default function UsernameSearch({ tool }) {
-  const [username, setUsername] = useState('')
+  const [username, setUsername] = useState(useInitialQuery())
   const [results, setResults] = useState([])
   const [total, setTotal] = useState(0)
   const [running, setRunning] = useState(false)
@@ -47,6 +48,10 @@ export default function UsernameSearch({ tool }) {
       if (msg.type === 'start') setTotal(msg.total)
       if (msg.type === 'result') setResults((r) => [...r, msg])
       if (msg.type === 'done') stop()
+      if (msg.type === 'error') {
+        stop()
+        setError(msg.message) // bv. rate limit
+      }
     }
     source.onerror = () => {
       stop()
@@ -92,8 +97,13 @@ export default function UsernameSearch({ tool }) {
             </div>
           </div>
 
-          {/* Filter-tabs met aantallen */}
-          <div className="mb-4 flex flex-wrap gap-2">
+          {/* Filter-tabs met aantallen + export */}
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            {!running && results.length > 0 && (
+              <div className="order-last ml-auto">
+                <ExportButtons data={results} name={`username-${username.trim()}`} />
+              </div>
+            )}
             {[
               ['all', 'alles'],
               ['found', 'gevonden'],

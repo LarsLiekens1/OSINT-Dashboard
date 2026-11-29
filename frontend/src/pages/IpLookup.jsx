@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { PageHeader, SearchForm, ErrorBox, Card, KeyValue, Spinner } from '../components/ui.jsx'
+import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, KeyValue, Spinner } from '../components/ui.jsx'
 import MapView from '../components/MapView.jsx'
 import { api } from '../api.js'
+import ExportButtons from '../components/ExportButtons.jsx'
 
 export default function IpLookup({ tool }) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(useInitialQuery())
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -32,6 +33,9 @@ export default function IpLookup({ tool }) {
 
       {result && (
         <div className="grid gap-4 xl:grid-cols-2">
+          <div className="flex justify-end xl:col-span-2">
+            <ExportButtons data={result} name={`ip-${result.ip}`} />
+          </div>
           <Card title="Adres">
             <KeyValue data={{ ip: result.ip, versie: result.versie, 'reverse DNS': result.reverse_dns }} />
             {result.opmerking && <p className="mt-3 font-mono text-sm text-amber-300">[!] {result.opmerking}</p>}

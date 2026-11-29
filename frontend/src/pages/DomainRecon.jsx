@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { PageHeader, SearchForm, ErrorBox, Card, KeyValue, Spinner, Input } from '../components/ui.jsx'
+import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, KeyValue, Spinner, Input } from '../components/ui.jsx'
 import { api } from '../api.js'
+import ExportButtons from '../components/ExportButtons.jsx'
 
 // Toont een foutmelding van één onderdeel (bv. crt.sh down) zonder de rest te blokkeren
 function SectionError({ error }) {
@@ -8,7 +9,7 @@ function SectionError({ error }) {
 }
 
 export default function DomainRecon({ tool }) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(useInitialQuery())
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -41,6 +42,9 @@ export default function DomainRecon({ tool }) {
 
       {result && (
         <div className="grid gap-4 xl:grid-cols-2">
+          <div className="flex justify-end xl:col-span-2">
+            <ExportButtons data={result} name={`domain-${result.domain}`} />
+          </div>
           <Card title={`WHOIS${whois.bron ? ` - ${whois.bron}` : ''}`}>
             {whois.error ? (
               <SectionError error={whois.error} />

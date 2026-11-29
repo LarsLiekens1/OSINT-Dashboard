@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { PageHeader, SearchForm, ErrorBox, Card, KeyValue, Pill } from '../components/ui.jsx'
+import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, KeyValue, Pill } from '../components/ui.jsx'
 import { api } from '../api.js'
+import ExportButtons from '../components/ExportButtons.jsx'
 
 // Standaardland voor nummers zonder +landcode
 const REGIONS = ['BE', 'NL', 'FR', 'DE', 'LU', 'GB', 'US', 'ES', 'IT']
 
 export default function PhoneInfo({ tool }) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(useInitialQuery())
   const [region, setRegion] = useState('BE')
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -43,7 +44,10 @@ export default function PhoneInfo({ tool }) {
       <ErrorBox error={error} />
       {result && (
         <div className="space-y-4">
-          <Pill tone={result.geldig ? 'green' : 'red'}>{result.geldig ? 'geldig nummer' : 'ongeldig nummer'}</Pill>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Pill tone={result.geldig ? 'green' : 'red'}>{result.geldig ? 'geldig nummer' : 'ongeldig nummer'}</Pill>
+            <ExportButtons data={result} name="phone" />
+          </div>
           <Card title="Nummerinfo">
             <KeyValue data={result} />
           </Card>

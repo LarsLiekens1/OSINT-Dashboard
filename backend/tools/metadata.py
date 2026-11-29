@@ -14,6 +14,7 @@ from pypdf import PdfReader, PdfWriter
 from pypdf.errors import PdfReadError
 
 import config
+import history
 
 router = APIRouter()
 logging.getLogger("pypdf").setLevel(logging.ERROR)  # houd de terminal schoon bij kapotte PDF's
@@ -232,6 +233,7 @@ async def extract(request: Request, file: UploadFile = File(...)):
         raise HTTPException(400, "Afbeelding is te groot (te veel pixels).")
     except (UnidentifiedImageError, PdfReadError, ET.ParseError, zipfile.BadZipFile, OSError, ValueError):
         raise HTTPException(400, "Bestand kon niet gelezen worden (beschadigd of ongeldig).")
+    history.add("metadata", safe_name(file.filename), f"{kind}, {len(sections)} secties" + (", GPS gevonden" if gps else ""))
     return {"filename": safe_name(file.filename), "kind": kind, "size": len(data), "sections": sections, "gps": gps}
 
 

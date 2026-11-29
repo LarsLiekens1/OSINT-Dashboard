@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 
 from fastapi import APIRouter, HTTPException, Query
 
+import history
 import net
 import validate
 
@@ -47,6 +48,7 @@ async def wayback(url: str = Query(..., max_length=2000)):
     target = normalize_url(url)
     # Oudste snapshot en de 100 nieuwste tegelijk ophalen
     first, latest = await asyncio.gather(cdx(target, 1), cdx(target, -100))
+    history.add("wayback", target, f"eerste: {first[0]['datum']}, {len(latest)} recente" if first else "geen snapshots")
     return {
         "url": target,
         "eerste snapshot": first[0] if first else None,

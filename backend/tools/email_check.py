@@ -8,6 +8,7 @@ import dns.resolver
 from fastapi import APIRouter, HTTPException, Query
 
 import config
+import history
 import validate
 
 router = APIRouter()
@@ -76,6 +77,7 @@ async def email_check(email: str = Query(..., max_length=320)):
         verdict = "Dit domein kan (waarschijnlijk) geen mail ontvangen."
     else:
         verdict = "Formaat en domein zien er geldig uit."
+    history.add("email", f"{local}@{domain}", verdict)
     return {
         "email": f"{local}@{domain}",
         "formaat geldig": True,

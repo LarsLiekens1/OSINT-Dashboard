@@ -7,6 +7,7 @@ import dns.exception
 import dns.resolver
 from fastapi import APIRouter, HTTPException, Query
 
+import history
 import net
 import validate
 
@@ -134,4 +135,5 @@ async def domain_recon(domain: str = Query(..., max_length=260)):
     domain = validate.domain(domain).removeprefix("www.")
     # De drie onderdelen tegelijk uitvoeren; elk onderdeel heeft zijn eigen foutmelding
     who, records, subs = await asyncio.gather(whois(domain), dns_records(domain), subdomains(domain))
+    history.add("domain", domain, f"{subs.get('count', '?')} subdomeinen, {len(records.get('A', []))} A-records")
     return {"domain": domain, "whois": who, "dns": records, "subdomains": subs}
