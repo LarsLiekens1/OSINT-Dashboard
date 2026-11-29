@@ -2,7 +2,38 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHeader, ErrorBox, Button } from '../components/ui.jsx'
 import { api, postJson } from '../api.js'
-import { exportJson } from '../export.js'
+import { exportJson, download } from '../export.js'
+
+// A readable Markdown report of a case: cards grouped by type + the connections between them
+function caseReport(data) {
+  const { case: c, nodes, edges } = data
+  const byType = {}
+  nodes.forEach((n) => (byType[n.type] ||= []).push(n))
+  const name = (id) => nodes.find((n) => n.id === id)?.label || `#${id}`
+  const lines = [
+    `# Case report: ${c.name}`,
+    '',
+    `Generated: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC - OSINT Dashboard`,
+    `Cards: ${nodes.length} · Connections: ${edges.length}`,
+    '',
+    '## Entities',
+    '',
+  ]
+  Object.keys(byType).sort().forEach((type) => {
+    lines.push(`### ${type} (${byType[type].length})`, '')
+    byType[type].forEach((n) => {
+      lines.push(`- **${n.label}**${n.url ? ` — ${n.url}` : ''}`)
+      if (n.notes) n.notes.split('\n').forEach((l) => lines.push(`  - ${l}`))
+    })
+    lines.push('')
+  })
+  if (edges.length) {
+    lines.push('## Connections', '')
+    edges.forEach((e) => lines.push(`- ${name(e.source_id)} —${e.label ? ` ${e.label} —` : ''}→ ${name(e.target_id)}`))
+    lines.push('')
+  }
+  return lines.join('\n')
+}
 
 // Card types: badge, colour (top bar) and which dashboard tool a card can pivot to.
 const TYPES = {
@@ -218,6 +249,7 @@ export default function Board({ tool }) {
                 <button onClick={renameCase} className="font-mono text-xs text-zinc-500 hover:text-zinc-200">[rename]</button>
                 <button onClick={deleteCase} className="font-mono text-xs text-red-400/70 hover:text-red-300">[delete]</button>
                 <button onClick={() => exportJson(data, `case-${data.case.name}`)} className="font-mono text-xs text-zinc-500 hover:text-zinc-200">[export]</button>
+                <button onClick={() => download(caseReport(data), `report-${data.case.name}.md`, 'text/markdown')} className="font-mono text-xs text-emerald-400/80 hover:text-emerald-300">[report]</button>
                 <span className="mx-1 text-zinc-700">|</span>
                 <span className="font-mono text-[11px] text-zinc-600">add:</span>
                 {TYPE_LIST.map((t) => (
