@@ -11,7 +11,7 @@ import config
 import history
 import terminal
 from tools import (accounts, asn, breach, breach_demo, crypto, discord, domain, dorks, email_check, github, ip,
-                   metadata, password, phone, reverse_image, username, wayback)
+                   metadata, password, pfp, phone, reverse_image, username, wayback)
 
 app = FastAPI(title="OSINT Dashboard API", version="1.0.0")
 
@@ -59,6 +59,7 @@ MODULES = {
     "github": github,
     "metadata": metadata,
     "reverse-image": reverse_image,
+    "pfp": pfp,
     "domain": domain,
     "ip": ip,
     "asn": asn,
