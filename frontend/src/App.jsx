@@ -6,6 +6,7 @@ import History from './pages/History.jsx'
 import UsernameSearch from './pages/UsernameSearch.jsx'
 import Metadata from './pages/Metadata.jsx'
 import GithubOsint from './pages/GithubOsint.jsx'
+import ReverseImage from './pages/ReverseImage.jsx'
 import DomainRecon from './pages/DomainRecon.jsx'
 import IpLookup from './pages/IpLookup.jsx'
 import AsnLookup from './pages/AsnLookup.jsx'
@@ -23,6 +24,7 @@ const PAGES = {
   username: UsernameSearch,
   metadata: Metadata,
   github: GithubOsint,
+  'reverse-image': ReverseImage,
   domain: DomainRecon,
   ip: IpLookup,
   asn: AsnLookup,

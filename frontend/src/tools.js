@@ -3,6 +3,7 @@ export const TOOLS = [
   { id: 'username', name: 'Username search', badge: '@', desc: 'Search a username on 470 validated sites: social media, dev, media, gaming and forums (live).' },
   { id: 'github', name: 'GitHub OSINT', badge: 'GH', desc: 'Profile, emails from commits, real timezone from git and activity pattern of a GitHub user.' },
   { id: 'metadata', name: 'Metadata extractor', badge: 'EX', desc: 'Metadata + GPS location from photos (incl. iPhone HEIC), videos, PDF and docx, and strip it.' },
+  { id: 'reverse-image', name: 'Reverse image', badge: 'IMG', desc: 'Find where an image appears online: Google Lens, Bing, Yandex, TinEye and SauceNAO.' },
   { id: 'domain', name: 'Domain recon', badge: 'DNS', desc: 'WHOIS (RDAP), DNS records and subdomains via crt.sh.' },
   { id: 'ip', name: 'IP lookup', badge: 'IP', desc: 'Geolocation, ASN/ISP and reverse DNS of an IP address.' },
   { id: 'asn', name: 'ASN lookup', badge: 'AS', desc: 'Which IP ranges does an organisation own? ASN, prefixes and upstream providers.' },
