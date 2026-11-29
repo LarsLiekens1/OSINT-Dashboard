@@ -9,6 +9,7 @@ export const TOOLS = [
   { id: 'asn', name: 'ASN lookup', badge: 'AS', desc: 'Which IP ranges does an organisation own? ASN, prefixes and upstream providers.' },
   { id: 'email', name: 'Email check', badge: 'MX', desc: 'Format, MX records and disposable domain detection.' },
   { id: 'breach', name: 'Email breach', badge: 'LK', desc: 'Which data breaches is an email in? Never shows passwords (HIBP alternative).' },
+  { id: 'accounts', name: 'Account check', badge: 'ACC', desc: 'On which services is an email registered? Silent checks only + public Gravatar profile.' },
   { id: 'password', name: 'Password breach', badge: '***', desc: 'Check whether a password has been leaked using k-anonymity (HIBP).' },
   { id: 'phone', name: 'Phone info', badge: '+32', desc: 'Country, type, carrier and validity of a phone number.' },
   { id: 'wayback', name: 'Wayback lookup', badge: 'WB', desc: 'Old snapshots of a URL via the Wayback Machine.' },
