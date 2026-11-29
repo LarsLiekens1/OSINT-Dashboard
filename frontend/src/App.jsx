@@ -8,6 +8,7 @@ import Metadata from './pages/Metadata.jsx'
 import DomainRecon from './pages/DomainRecon.jsx'
 import IpLookup from './pages/IpLookup.jsx'
 import EmailCheck from './pages/EmailCheck.jsx'
+import EmailBreach from './pages/EmailBreach.jsx'
 import PasswordCheck from './pages/PasswordCheck.jsx'
 import PhoneInfo from './pages/PhoneInfo.jsx'
 import Wayback from './pages/Wayback.jsx'
@@ -20,6 +21,7 @@ const PAGES = {
   domain: DomainRecon,
   ip: IpLookup,
   email: EmailCheck,
+  breach: EmailBreach,
   password: PasswordCheck,
   phone: PhoneInfo,
   wayback: Wayback,
