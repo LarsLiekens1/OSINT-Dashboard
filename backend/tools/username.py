@@ -4,6 +4,7 @@ import asyncio
 import json
 import re
 import time
+import unicodedata
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -159,6 +160,45 @@ def allowed(client_ip: str) -> bool:
 async def rate_limited():
     # Error sent as an SSE message so the UI can show it (EventSource can't read an HTTP body)
     yield sse({"type": "error", "message": f"Rate limit: max {RATE_LIMIT} searches per minute. Please wait a moment."})
+
+
+def permutations(name: str) -> list[str]:
+    # Turn a full name ("Jan Peeters") into the usernames people really use:
+    # janpeeters, jan.peeters, jan_peeters, jpeeters, peetersj, peeters.jan, ...
+    parts = re.findall(r"[a-z0-9]+", unicodedata.normalize("NFKD", name.lower()).encode("ascii", "ignore").decode())
+    if not parts:
+        return []
+    if len(parts) == 1:
+        # Already a username: try the usual decorations
+        p = parts[0]
+        variants = [p, f"{p}_", f"_{p}", f"the{p}", f"real{p}", f"its{p}", f"{p}official", f"{p}1", f"{p}123"]
+    else:
+        # Everything after the first name is the last name: "Van den Broeck" -> "vandenbroeck"
+        first, last, short = parts[0], "".join(parts[1:]), parts[-1]
+        f, l_ = first[0], last[0]
+        variants = [
+            first + last, f"{first}.{last}", f"{first}_{last}", f"{first}-{last}",
+            last + first, f"{last}.{first}", f"{last}_{first}",
+            f + last, f"{f}.{last}", f"{f}_{last}", last + f,
+            first + l_, f"{first}.{l_}",
+            # Short last name without particles ("broeck") when the name has them
+            *([first + short, f"{first}.{short}", f + short] if short != last else []),
+            first, last, f"{first}{last}1", f"{first}{last}123", f"real{first}{last}", f"the{first}{last}",
+        ]
+    seen, out = set(), []
+    for v in variants:
+        if v and USERNAME_RE.fullmatch(v) and v not in seen:
+            seen.add(v)
+            out.append(v)
+    return out
+
+
+@router.get("/username/permutations")
+def username_permutations(name: str = Query(..., min_length=1, max_length=80)):
+    variants = permutations(name)
+    if not variants:
+        raise HTTPException(400, "Enter a name with letters or digits, e.g. Jan Peeters.")
+    return {"name": name.strip(), "variants": variants}
 
 
 @router.get("/username/sites")

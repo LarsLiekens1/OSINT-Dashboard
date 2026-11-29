@@ -1,6 +1,46 @@
 import { useEffect, useRef, useState } from 'react'
-import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, Pill, Button } from '../components/ui.jsx'
+import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, Pill, Button, Input } from '../components/ui.jsx'
 import ExportButtons from '../components/ExportButtons.jsx'
+import { api } from '../api.js'
+import { download } from '../export.js'
+
+// Markdown report of a search: found profiles per category + what could not be checked
+function buildReport(username, results, total) {
+  const found = results.filter((r) => r.status === 'found').sort((a, b) => a.site.localeCompare(b.site))
+  const errors = results.filter((r) => r.status === 'error')
+  const byCategory = {}
+  found.forEach((r) => (byCategory[r.category] ||= []).push(r))
+  const lines = [
+    `# Username report: ${username}`,
+    '',
+    `Generated: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC - OSINT Dashboard`,
+    '',
+    `- Sites checked: ${results.length} of ${total}`,
+    `- Found: **${found.length}**`,
+    `- Not found: ${results.filter((r) => r.status === 'not_found').length}`,
+    `- Could not be checked: ${errors.length}`,
+    '',
+    '## Found profiles',
+    '',
+  ]
+  Object.keys(byCategory)
+    .sort()
+    .forEach((cat) => {
+      lines.push(`### ${cat} (${byCategory[cat].length})`, '')
+      byCategory[cat].forEach((r) => lines.push(`- [${r.site}](${r.url})`))
+      lines.push('')
+    })
+  if (errors.length) {
+    lines.push('## Could not be checked', '')
+    errors.forEach((r) => lines.push(`- ${r.site}: ${r.detail}`))
+    lines.push('')
+  }
+  lines.push(
+    '> "Found" only means a profile with this name exists on that site. It does not prove it is the same person:',
+    '> verify manually (profile photo, bio, links, writing style, activity times).',
+  )
+  return lines.join('\n')
+}
 
 // Same rule as the backend: instant feedback without a request
 const USERNAME_RE = /^[A-Za-z0-9._-]{1,30}$/
@@ -20,6 +60,10 @@ export default function UsernameSearch({ tool }) {
   const [filter, setFilter] = useState('all')
   const [category, setCategory] = useState('all')
   const [siteFilter, setSiteFilter] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [variants, setVariants] = useState([])
+  const [variantError, setVariantError] = useState('')
+  const [searched, setSearched] = useState('') // the username the current results belong to
   const sourceRef = useRef(null)
 
   // Close the stream cleanly when leaving the page
@@ -30,8 +74,24 @@ export default function UsernameSearch({ tool }) {
     setRunning(false)
   }
 
-  function start() {
-    const name = username.trim()
+  // Name -> username variants (e.g. "Jan Peeters" -> janpeeters, j.peeters, ...)
+  async function generateVariants() {
+    setVariantError('')
+    try {
+      setVariants((await api(`/username/permutations?name=${encodeURIComponent(fullName.trim())}`)).variants)
+    } catch (e) {
+      setVariantError(e.message)
+    }
+  }
+
+  // Click a variant -> put it in the search field and start searching
+  function searchVariant(v) {
+    setUsername(v)
+    start(v)
+  }
+
+  function start(value = username) {
+    const name = value.trim()
     if (!USERNAME_RE.test(name)) {
       setError('Invalid username: 1-30 characters, only letters, digits, dot, _ and -.')
       return
@@ -40,6 +100,7 @@ export default function UsernameSearch({ tool }) {
     setResults([])
     setTotal(0)
     setError('')
+    setSearched(name)
     setRunning(true)
 
     // EventSource = the browser side of Server-Sent Events: every message arrives live
@@ -95,6 +156,43 @@ export default function UsernameSearch({ tool }) {
       </SearchForm>
       <ErrorBox error={error} />
 
+      {/* Only know a real name? Generate the usernames that person is likely to use */}
+      <Card title="Only know a name? Generate username variants" className="mb-6">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (fullName.trim()) generateVariants()
+          }}
+          className="flex flex-wrap gap-3"
+        >
+          <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="full name, e.g. Jan Peeters" className="min-w-64 flex-1" />
+          <Button type="submit" variant="ghost" disabled={!fullName.trim()}>
+            Generate
+          </Button>
+        </form>
+        {variantError && <p className="mt-2 font-mono text-xs text-red-300">[x] {variantError}</p>}
+        {variants.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {variants.map((v) => (
+              <button
+                key={v}
+                type="button"
+                disabled={running}
+                onClick={() => searchVariant(v)}
+                className={`rounded border px-2 py-1 font-mono text-xs disabled:opacity-40 ${
+                  v === searched ? 'border-emerald-500 text-emerald-300' : 'border-zinc-700 text-zinc-300 hover:border-emerald-500/60'
+                }`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="mt-3 font-mono text-xs text-zinc-600">
+          // click a variant to search it. Max 5 searches per minute, so pick the most likely ones first.
+        </p>
+      </Card>
+
       {(running || results.length > 0) && (
         <Card>
           {/* Progress bar */}
@@ -135,8 +233,15 @@ export default function UsernameSearch({ tool }) {
           {/* Filter tabs with counts + export */}
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {!running && results.length > 0 && (
-              <div className="order-last ml-auto">
-                <ExportButtons data={results} name={`username-${username.trim()}`} />
+              <div className="order-last ml-auto flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => download(buildReport(searched, results, total), `report-${searched}.md`, 'text/markdown')}
+                  className="rounded border border-emerald-500/50 px-2.5 py-1 font-mono text-xs text-emerald-300 hover:bg-emerald-500/10"
+                >
+                  report .md
+                </button>
+                <ExportButtons data={results} name={`username-${searched}`} />
               </div>
             )}
             {[
