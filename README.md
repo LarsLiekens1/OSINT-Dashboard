@@ -157,8 +157,12 @@ label, notes and URL of each card. A photo card shows the image; many cards have
 matching tool (a username card → Username search, a domain card → Domain recon, ...).
 
 Everything is saved immediately in the local SQLite database (cases, cards with their positions, and connections), so
-the board is still there after a restart. A case can be exported to JSON. Nothing leaves your machine. It is the one
-tool here that *stores* an investigation, which makes it the natural centre of a live demo.
+the board is still there after a restart. A case can be exported to JSON or to a readable **Markdown report** (cards
+grouped by type, with every connection listed) - handy as an appendix for a write-up.
+
+Every other tool page has a floating **"+ board"** button: it pre-fills the card type and label from what you are
+looking at (an IP on the IP page, a username on the username page, ...) and drops it onto the active case in one
+click. That turns the dashboard into one workflow: search in a tool, pin the finding, connect the dots on the board.
 
 ### Username search
 ![Username search](docs/screenshots/username.png)

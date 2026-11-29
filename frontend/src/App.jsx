@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 import Sidebar from './components/Sidebar.jsx'
 import Disclaimer from './components/Disclaimer.jsx'
+import AddToBoard from './components/AddToBoard.jsx'
 import Home from './pages/Home.jsx'
 import History from './pages/History.jsx'
 import UsernameSearch from './pages/UsernameSearch.jsx'
@@ -76,6 +77,7 @@ export default function App() {
         </main>
         <Disclaimer />
       </div>
+      <AddToBoard />
     </div>
   )
 }
