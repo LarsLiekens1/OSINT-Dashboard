@@ -7,6 +7,10 @@ import UsernameSearch from './pages/UsernameSearch.jsx'
 import Metadata from './pages/Metadata.jsx'
 import DomainRecon from './pages/DomainRecon.jsx'
 import IpLookup from './pages/IpLookup.jsx'
+import EmailCheck from './pages/EmailCheck.jsx'
+import PasswordCheck from './pages/PasswordCheck.jsx'
+import PhoneInfo from './pages/PhoneInfo.jsx'
+import Wayback from './pages/Wayback.jsx'
 import { TOOLS } from './tools.js'
 
 // Koppeling tool-id -> pagina-component (tools zonder pagina tonen "binnenkort")
@@ -15,6 +19,10 @@ const PAGES = {
   metadata: Metadata,
   domain: DomainRecon,
   ip: IpLookup,
+  email: EmailCheck,
+  password: PasswordCheck,
+  phone: PhoneInfo,
+  wayback: Wayback,
 }
 
 export default function App() {
