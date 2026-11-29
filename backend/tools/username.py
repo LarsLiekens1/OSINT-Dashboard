@@ -18,6 +18,13 @@ router = APIRouter()
 # De sites staan in een JSON-bestand: url-patroon + hoe je een bestaand profiel herkent
 SITES: list[dict] = json.loads((config.BASE_DIR / "data" / "sites.json").read_text(encoding="utf-8"))
 
+# Headers van een gewone browser, alleen voor sites die een bot-User-Agent weigeren
+BROWSER_HEADERS = {
+    "User-Agent": config.BROWSER_USER_AGENT,
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
 # Alleen veilige tekens: voorkomt rare URL's en misbruik
 USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,30}$")
 
@@ -72,8 +79,10 @@ async def check_site(client: httpx.AsyncClient, sem: asyncio.Semaphore, site: di
     # De semaphore zorgt dat er maximaal N requests tegelijk lopen (geen spam)
     async with sem:
         try:
-            # Optionele extra headers per site (bv. een cookie om een toestemmingspagina over te slaan)
-            r = await client.get(probe, headers=site.get("headers"))
+            # Sites met "browser": true blokkeren onze eerlijke User-Agent -> stuur browser-headers.
+            # Optionele extra headers per site (bv. een cookie om een toestemmingspagina over te slaan).
+            headers = {**(BROWSER_HEADERS if site.get("browser") else {}), **site.get("headers", {})}
+            r = await client.get(probe, headers=headers)
             result["status"], result["detail"] = detect(site, r, username)
         except httpx.TimeoutException:
             result["status"], result["detail"] = "error", "timeout"
