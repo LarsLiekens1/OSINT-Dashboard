@@ -9,7 +9,7 @@
  \____/|_____/|_____|_| \_|  |_|   D A S H B O A R D
 ```
 
-A self-built **OSINT dashboard**: one web application with nine OSINT tools, each on its own page.
+A self-built **OSINT dashboard**: one web application with ten OSINT tools, each on its own page.
 I wrote all the tools myself, inspired by well-known tools such as Sherlock and exiftool.
 
 **Stack:** Python 3.12 · FastAPI · httpx (async) · SQLite · React · Vite · Tailwind · Leaflet · Docker
@@ -27,13 +27,14 @@ I wrote all the tools myself, inspired by well-known tools such as Sherlock and 
 |---|---|---|
 | **Username search** | Searches a username on 470 validated sites (incl. Instagram, TikTok, X, YouTube, Twitch, Threads, Pinterest, Mastodon, GitHub), with live results via SSE | The sites themselves; list partly imported from Sherlock & Maigret |
 | **Metadata extractor** | EXIF/GPS from photos, metadata from PDF and docx, plus downloading a cleaned version | Local (Pillow, pypdf) |
-| **Domain recon** | WHOIS, DNS records (A, AAAA, MX, TXT, NS, CNAME, SOA) and subdomains | RDAP / WHOIS, DNS, crt.sh |
+| **Domain recon** | WHOIS, DNS records (A, AAAA, MX, TXT, NS, CNAME, SOA), subdomains, website security headers, robots.txt and security.txt | RDAP / WHOIS, DNS, crt.sh, the website |
 | **IP lookup** | Geolocation, ASN/ISP, proxy and hosting detection, reverse DNS, map | ip-api.com (or ipinfo.io with a token) |
 | **Email check** | Format, MX records, disposable domain, free provider, role address | DNS + local list |
 | **Email breach** | Which known data breaches an email appears in, when, and what data leaked (never the passwords) | XposedOrNot |
 | **Password breach** | Checks whether a password has been leaked, using k-anonymity | Have I Been Pwned |
 | **Phone info** | Country, type, original carrier, validity, timezone, formats | Local (phonenumbers) |
 | **Wayback lookup** | First snapshot and the 100 most recent snapshots of a URL | Wayback Machine (CDX API) |
+| **Dork generator** | Ready-made Google/Bing/DuckDuckGo queries for a domain, email, name or phone number | None (only builds links) |
 
 Also included:
 - **Search history** in SQLite: filter, delete single items, clear everything and search again. Passwords are never stored.
@@ -80,7 +81,7 @@ python -m venv .venv
   +---------------------------------------+
   |  API      http://127.0.0.1:8000/api   |
   |  Docs     http://127.0.0.1:8000/docs  |
-  |  Tools    9 loaded                    |
+  |  Tools    10 loaded                   |
   +---------------------------------------+
 
   TIME      METHOD  STATUS    TOOK  PATH
@@ -187,6 +188,12 @@ extension). There is a pixel limit against decompression bombs and a size check 
 - **DNS** with `dnspython`. All record types are queried in parallel.
 - **Subdomains via certificate transparency:** every public TLS certificate is logged, and crt.sh searches those logs.
   crt.sh is often slow or overloaded; the tool then retries once and only shows the error in that section.
+- **Website:** the homepage is visited once (HTTPS first). The tool shows the title, server and technology hints
+  (`Server`, `X-Powered-By`, `<meta name="generator">`), checks six security headers (HSTS, CSP, X-Frame-Options,
+  X-Content-Type-Options, Referrer-Policy, Permissions-Policy) with a short explanation of each missing one, and shows
+  `robots.txt` and `.well-known/security.txt`.
+
+![Domain recon - website](docs/screenshots/domain-web.png)
 
 ### IP lookup
 ![IP lookup](docs/screenshots/ip.png)
@@ -233,6 +240,19 @@ the original operator. Because of number portability, the number may have moved 
 Uses the archive.org CDX API with `collapse=timestamp:8` (at most one snapshot per day). You get the very first
 snapshot and the 100 most recent ones, filterable by year.
 
+### Dork generator
+![Dork generator](docs/screenshots/dorks.png)
+
+Builds ready-made search engine queries ("Google dorks") for a target. The type is detected automatically:
+- **Domain:** indexed subdomains, documents, config/backup/log files, open directory listings, login pages, error
+  messages, employee emails, mentions on paste sites and GitHub.
+- **Email:** exact mentions, paste sites, code, documents, social media.
+- **Name / username:** LinkedIn, X, Instagram, Reddit, GitHub, documents, profile pages.
+- **Phone:** the number in all its written forms (+32 470..., 0470 ..., 32470...), ads, documents.
+
+Every query has a copy button and links for Google, Bing and DuckDuckGo. The tool itself makes **no requests at all**:
+it only builds links, you decide what to open. Quotes in the input are removed so they can't break out of the query.
+
 ### History
 ![History](docs/screenshots/history.png)
 
@@ -275,6 +295,7 @@ OSINT-Dashboard/
 | POST | `/api/password` | `{"password": "..."}` |
 | GET | `/api/phone?number=&region=BE` | Number info |
 | GET | `/api/wayback?url=` | Snapshots |
+| GET | `/api/dorks?target=&kind=auto` | Search engine dorks |
 | GET / DELETE | `/api/history` · `/api/history/{id}` | History |
 
 ## Security in short
