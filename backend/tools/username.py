@@ -1,4 +1,4 @@
-# Username search (inspired by Sherlock): check a username on 100+ sites at once.
+# Username search (inspired by Sherlock and Maigret): check a username on hundreds of sites at once.
 # Results are streamed live to the browser using Server-Sent Events (SSE).
 import asyncio
 import json
@@ -36,6 +36,12 @@ def validate(username: str) -> str:
     return username
 
 
+def markers(value, username: str) -> list[str]:
+    # A marker can be one string or a list; "{}" becomes the username; case-insensitive
+    values = value if isinstance(value, list) else [value]
+    return [v.replace("{}", username).lower() for v in values if v]
+
+
 def detect(site: dict, r: httpx.Response, username: str) -> tuple[str, str]:
     # Decide the status: 'found', 'not_found' or 'error' (+ short explanation)
     code = r.status_code
@@ -46,22 +52,24 @@ def detect(site: dict, r: httpx.Response, username: str) -> tuple[str, str]:
 
     check = site["check"]
     if check == "status":
-        # Profile exists -> 200, otherwise usually 404
-        if code == 200:
-            return "found", "HTTP 200"
-        if code in (400, 404, 410):
+        # Profile exists -> 2xx, otherwise usually 404
+        if 200 <= code < 300:
+            return "found", f"HTTP {code}"
+        if code in (400, 404, 410) or code in site.get("not_found_codes", []):
             return "not_found", f"HTTP {code}"
         return "error", f"unexpected (HTTP {code})"
 
     if check == "message":
-        # Detection based on text in the page/API response.
-        # "{}" in the marker becomes the username; matching is case-insensitive.
+        # Detection based on text in the page/API response:
+        # - "absent": text that only appears when the profile does NOT exist (error message)
+        # - "present": text that only appears when the profile DOES exist
         body = r.text.lower()
-        if "absent" in site:
-            marker = site["absent"].replace("{}", username).lower()
-            return ("not_found", "error text on page") if marker in body or code == 404 else ("found", "no error text")
-        marker = site["present"].replace("{}", username).lower()
-        return ("found", "profile text found") if marker in body else ("not_found", "profile text missing")
+        if code == 404 or any(m in body for m in markers(site.get("absent"), username)):
+            return "not_found", "error text on page"
+        present = markers(site.get("present"), username)
+        if present and not any(m in body for m in present):
+            return "not_found", "profile text missing"
+        return "found", "profile text found" if present else "no error text"
 
     if check == "redirect":
         # Non-existing profiles are redirected to a recognisable URL
@@ -69,20 +77,37 @@ def detect(site: dict, r: httpx.Response, username: str) -> tuple[str, str]:
             return "not_found", "redirected"
         return "found", "no redirect"
 
+    if check == "no_redirect":
+        # Requested WITHOUT following redirects: a profile answers directly (2xx),
+        # a non-existing one redirects somewhere else (3xx) or gives 404
+        if 200 <= code < 300:
+            return "found", f"HTTP {code}"
+        if 300 <= code < 400 or code in (404, 410):
+            return "not_found", f"redirect (HTTP {code})" if code < 400 else f"HTTP {code}"
+        return "error", f"unexpected (HTTP {code})"
+
     return "error", "unknown check"
 
 
 async def check_site(client: httpx.AsyncClient, sem: asyncio.Semaphore, site: dict, username: str) -> dict:
-    url = site["url"].format(username)
-    probe = site.get("probe", site["url"]).format(username)
+    # replace() instead of format(): URLs may contain other braces
+    url = site["url"].replace("{}", username)
+    probe = site.get("probe", site["url"]).replace("{}", username)
     result = {"site": site["name"], "category": site.get("category", "other"), "url": url}
+
+    # Some sites only allow certain usernames (e.g. no dots): then the profile can't exist
+    if site.get("regex") and not re.search(site["regex"], username):
+        result["status"], result["detail"] = "not_found", "name not allowed on this site"
+        return result
+
     # The semaphore makes sure at most N requests run at the same time (no spamming)
     async with sem:
         try:
             # Sites with "browser": true block our honest User-Agent -> send browser headers.
             # Optional extra headers per site (e.g. a cookie to skip a consent page).
             headers = {**(BROWSER_HEADERS if site.get("browser") else {}), **site.get("headers", {})}
-            r = await client.get(probe, headers=headers)
+            follow = site["check"] != "no_redirect"
+            r = await client.get(probe, headers=headers, follow_redirects=follow)
             result["status"], result["detail"] = detect(site, r, username)
         except httpx.TimeoutException:
             result["status"], result["detail"] = "error", "timeout"
@@ -116,7 +141,7 @@ async def search(username: str):
     yield sse({"type": "done", "found": found})
 
 
-# Simple rate limit per client: max 5 searches per minute (= max ~500 requests to sites)
+# Simple rate limit per client: max 5 searches per minute (one request per site per search)
 RATE_LIMIT, RATE_WINDOW = 5, 60
 _recent: dict[str, list[float]] = {}
 

@@ -26,7 +26,7 @@ BROWSER_USER_AGENT = os.getenv(
 
 # Timeouts and limits for outgoing requests
 HTTP_TIMEOUT = float(os.getenv("HTTP_TIMEOUT", "10"))
-USERNAME_CONCURRENCY = int(os.getenv("USERNAME_CONCURRENCY", "10"))
+USERNAME_CONCURRENCY = int(os.getenv("USERNAME_CONCURRENCY", "25"))
 
 # Uploads (metadata tool)
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "10"))
