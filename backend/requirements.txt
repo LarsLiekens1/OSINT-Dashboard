@@ -5,3 +5,4 @@ python-dotenv==1.0.*
 python-multipart==0.0.*
 Pillow==11.*
 pypdf==5.*
+dnspython==2.*
