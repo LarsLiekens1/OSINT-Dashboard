@@ -1,0 +1,26 @@
+# Start alles met: docker compose up -d --build   ->  http://localhost:8080
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false     # .env is optioneel
+    environment:
+      HOST: 0.0.0.0
+      DB_PATH: /app/db/history.db
+    volumes:
+      - osint-db:/app/db    # geschiedenis blijft bewaard bij herstarten
+    tty: true               # kleuren + ASCII-banner in `docker compose logs`
+    restart: unless-stopped
+    # geen "ports": de backend is alleen bereikbaar via de frontend (nginx)
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  osint-db:
