@@ -1,8 +1,71 @@
 import { useState } from 'react'
-import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, KeyValue, Spinner } from '../components/ui.jsx'
+import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, KeyValue, Spinner, Pill } from '../components/ui.jsx'
 import MapView from '../components/MapView.jsx'
 import { api } from '../api.js'
 import ExportButtons from '../components/ExportButtons.jsx'
+
+// Open ports, detected software and known vulnerabilities (Shodan InternetDB)
+function ShodanCard({ data }) {
+  if (data.error)
+    return (
+      <Card title="Open ports (Shodan InternetDB)" className="xl:col-span-2">
+        <p className="font-mono text-sm text-amber-300">[!] {data.error}</p>
+      </Card>
+    )
+  const risky = data.ports.filter((p) => p.risky).length
+  return (
+    <Card
+      title={`Open ports (Shodan InternetDB) - ${data.ports.length}`}
+      className="xl:col-span-2"
+      actions={
+        <div className="flex gap-2">
+          {risky > 0 && <Pill tone="red">{risky} risky</Pill>}
+          {data.vulns.length > 0 && <Pill tone="red">{data.vulns.length} known CVEs</Pill>}
+        </div>
+      }
+    >
+      {data.ports.length === 0 ? (
+        <p className="text-sm text-zinc-500">{data.note || 'No open ports known.'}</p>
+      ) : (
+        <div className="mb-4 flex flex-wrap gap-2">
+          {data.ports.map((p) => (
+            <span
+              key={p.port}
+              className={`rounded border px-2 py-1 font-mono text-xs ${
+                p.risky ? 'border-red-500/40 bg-red-500/10 text-red-300' : 'border-zinc-700 text-zinc-300'
+              }`}
+              title={p.risky ? 'This service should normally not be reachable from the internet' : ''}
+            >
+              {p.port} <span className="text-zinc-500">{p.service}</span>
+            </span>
+          ))}
+        </div>
+      )}
+      {data.vulns.length > 0 && (
+        <div className="mb-3">
+          <div className="mb-1 font-mono text-xs text-zinc-500">known vulnerabilities (CVE)</div>
+          <div className="flex flex-wrap gap-1.5">
+            {data.vulns.map((v) => (
+              <a
+                key={v}
+                href={`https://nvd.nist.gov/vuln/detail/${v}`}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded border border-red-500/30 px-1.5 py-0.5 font-mono text-[11px] text-red-300 hover:bg-red-500/10"
+              >
+                {v}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+      <KeyValue data={{ software: data.cpes, hostnames: data.hostnames, tags: data.tags }} />
+      <p className="mt-3 font-mono text-xs text-zinc-600">
+        // data from Shodan's continuous internet scans; this tool never scans anything itself.
+      </p>
+    </Card>
+  )
+}
 
 export default function IpLookup({ tool }) {
   const [query, setQuery] = useState(useInitialQuery())
@@ -45,6 +108,7 @@ export default function IpLookup({ tool }) {
               <KeyValue data={Object.fromEntries(Object.entries(geo).filter(([k]) => !['source', 'lat', 'lon'].includes(k)))} />
             </Card>
           )}
+          {result.shodan && <ShodanCard data={result.shodan} />}
           {geo?.lat != null && (
             <Card title="Map" className="xl:col-span-2">
               <MapView lat={geo.lat} lon={geo.lon} zoom={10} />
