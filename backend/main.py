@@ -27,8 +27,17 @@ async def log_requests(request: Request, call_next):
     return response
 
 
+# Elke tool is een module met een eigen router; alles komt onder /api
+from tools import username  # noqa: E402
+
+MODULES = {
+    "username": username,
+}
+for name, module in MODULES.items():
+    app.include_router(module.router, prefix="/api", tags=[name])
+
 # Namen van de geladen tools (voor de banner en /api/health)
-TOOLS: list[str] = []
+TOOLS: list[str] = list(MODULES)
 
 
 @app.get("/api/health")

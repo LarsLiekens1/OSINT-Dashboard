@@ -3,10 +3,13 @@ import Sidebar from './components/Sidebar.jsx'
 import Disclaimer from './components/Disclaimer.jsx'
 import Home from './pages/Home.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
+import UsernameSearch from './pages/UsernameSearch.jsx'
 import { TOOLS } from './tools.js'
 
 // Koppeling tool-id -> pagina-component (tools zonder pagina tonen "binnenkort")
-const PAGES = {}
+const PAGES = {
+  username: UsernameSearch,
+}
 
 export default function App() {
   return (
