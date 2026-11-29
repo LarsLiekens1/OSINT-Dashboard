@@ -7,7 +7,7 @@ import { TOOLS } from '../tools.js'
 
 const toolName = (id) => TOOLS.find((t) => t.id === id)?.name || id
 // Tools where the search term can be pre-filled again via ?q=
-const REPEATABLE = ['username', 'github', 'domain', 'ip', 'asn', 'email', 'breach', 'accounts', 'phone', 'wayback', 'dorks', 'crypto', 'reverse-image']
+const REPEATABLE = ['username', 'github', 'domain', 'ip', 'asn', 'email', 'breach', 'accounts', 'discord', 'phone', 'wayback', 'dorks', 'crypto', 'reverse-image']
 
 export default function History() {
   const [items, setItems] = useState(null)

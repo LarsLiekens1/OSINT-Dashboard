@@ -11,6 +11,8 @@ export const TOOLS = [
   { id: 'breach', group: 'People & accounts', name: 'Email breach', badge: 'LK', desc: 'Which data breaches is an email in? Never shows passwords (HIBP alternative).' },
   { id: 'password', group: 'People & accounts', name: 'Password breach', badge: '***', desc: 'Check whether a password has been leaked using k-anonymity (HIBP).' },
   { id: 'phone', group: 'People & accounts', name: 'Phone info', badge: '+32', desc: 'Country, type, carrier and validity of a phone number.' },
+  { id: 'discord', group: 'People & accounts', name: 'Discord OSINT', badge: 'DC', desc: 'Discord ID creation date, server behind an invite, and online members via the public widget.' },
+  { id: 'breach-demo', group: 'People & accounts', name: 'Breach demo', badge: 'DEM', desc: 'Shows what leaked combolists and stealer logs look like, with fictional sample data (for talks).' },
   // Infrastructure
   { id: 'domain', group: 'Infrastructure', name: 'Domain recon', badge: 'DNS', desc: 'WHOIS, DNS, subdomains, security headers, favicon hash and breaches of a domain.' },
   { id: 'ip', group: 'Infrastructure', name: 'IP lookup', badge: 'IP', desc: 'Geolocation, ASN/ISP, reverse DNS, open ports and known CVEs of an IP address.' },

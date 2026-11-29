@@ -13,6 +13,8 @@ import AsnLookup from './pages/AsnLookup.jsx'
 import EmailCheck from './pages/EmailCheck.jsx'
 import EmailBreach from './pages/EmailBreach.jsx'
 import AccountCheck from './pages/AccountCheck.jsx'
+import DiscordOsint from './pages/DiscordOsint.jsx'
+import BreachDemo from './pages/BreachDemo.jsx'
 import PasswordCheck from './pages/PasswordCheck.jsx'
 import PhoneInfo from './pages/PhoneInfo.jsx'
 import Wayback from './pages/Wayback.jsx'
@@ -32,6 +34,8 @@ const PAGES = {
   email: EmailCheck,
   breach: EmailBreach,
   accounts: AccountCheck,
+  discord: DiscordOsint,
+  'breach-demo': BreachDemo,
   password: PasswordCheck,
   phone: PhoneInfo,
   wayback: Wayback,
