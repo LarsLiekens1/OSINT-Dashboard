@@ -4,11 +4,13 @@ import Disclaimer from './components/Disclaimer.jsx'
 import Home from './pages/Home.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
 import UsernameSearch from './pages/UsernameSearch.jsx'
+import Metadata from './pages/Metadata.jsx'
 import { TOOLS } from './tools.js'
 
 // Koppeling tool-id -> pagina-component (tools zonder pagina tonen "binnenkort")
 const PAGES = {
   username: UsernameSearch,
+  metadata: Metadata,
 }
 
 export default function App() {
