@@ -1,6 +1,8 @@
-# Domain recon: WHOIS (via RDAP, with classic WHOIS as fallback), DNS records
-# and subdomains via certificate transparency (crt.sh).
+# Domain recon: WHOIS (via RDAP, with classic WHOIS as fallback), DNS records,
+# subdomains via certificate transparency (crt.sh) and a quick look at the website itself.
 import asyncio
+import html
+import re
 
 import dns.asyncresolver
 import dns.exception
@@ -129,11 +131,69 @@ async def subdomains(domain: str) -> dict:
     return {"count": len(found), "subdomains": found[:1000], "certificates": len(rows)}
 
 
+# ---------- website ----------
+
+# Security headers a modern website should send, with a short explanation
+SECURITY_HEADERS = {
+    "strict-transport-security": "HSTS: browsers must always use HTTPS",
+    "content-security-policy": "CSP: limits where scripts may come from (XSS protection)",
+    "x-frame-options": "blocks clickjacking (page inside a hidden frame)",
+    "x-content-type-options": "stops the browser from guessing file types",
+    "referrer-policy": "limits what the Referer header leaks",
+    "permissions-policy": "limits browser features such as camera and microphone",
+}
+
+
+async def fetch_text(url: str) -> str | None:
+    # Small text files such as robots.txt; HTML pages (soft 404s) are ignored
+    try:
+        r = await net.get(url, timeout=8)
+    except HTTPException:
+        return None
+    if r.status_code != 200 or "html" in r.headers.get("content-type", ""):
+        return None
+    return r.text.strip()[:3000] or None
+
+
+async def website(domain: str) -> dict:
+    # Visit the homepage once (HTTPS first, then HTTP) and look at what it reveals
+    try:
+        r = await net.get(f"https://{domain}", timeout=10)
+    except HTTPException:
+        try:
+            r = await net.get(f"http://{domain}", timeout=10)
+        except HTTPException as e:
+            return {"error": e.detail}
+    h = r.headers
+    page = r.text[:300_000]
+    title = re.search(r"<title[^>]*>(.*?)</title>", page, re.I | re.S)
+    generator = re.search(r"<meta[^>]+name=[\"']generator[\"'][^>]+content=[\"']([^\"']+)", page, re.I)
+    base = f"{r.url.scheme}://{r.url.host}"
+    robots, security_txt = await asyncio.gather(fetch_text(f"{base}/robots.txt"), fetch_text(f"{base}/.well-known/security.txt"))
+    present = {name: h[name][:300] for name in SECURITY_HEADERS if name in h}
+    return {
+        "final url": str(r.url),
+        "status": r.status_code,
+        "https": r.url.scheme == "https",
+        "title": html.unescape(" ".join(title.group(1).split()))[:200] if title else None,
+        "server": h.get("server"),
+        "powered by": h.get("x-powered-by"),
+        "generator": generator.group(1)[:100] if generator else None,
+        "security headers": {
+            "score": f"{len(present)}/{len(SECURITY_HEADERS)}",
+            "present": present,
+            "missing": {name: why for name, why in SECURITY_HEADERS.items() if name not in present},
+        },
+        "robots.txt": robots,
+        "security.txt": security_txt,
+    }
+
+
 @router.get("/domain")
 async def domain_recon(domain: str = Query(..., max_length=260)):
     # "www.example.com" -> "example.com": WHOIS and subdomains are about the main domain
     domain = validate.domain(domain).removeprefix("www.")
     # Run the three parts in parallel; each part has its own error message
-    who, records, subs = await asyncio.gather(whois(domain), dns_records(domain), subdomains(domain))
+    who, records, subs, web = await asyncio.gather(whois(domain), dns_records(domain), subdomains(domain), website(domain))
     history.add("domain", domain, f"{subs.get('count', '?')} subdomains, {len(records.get('A', []))} A records")
-    return {"domain": domain, "whois": who, "dns": records, "subdomains": subs}
+    return {"domain": domain, "whois": who, "dns": records, "subdomains": subs, "web": web}

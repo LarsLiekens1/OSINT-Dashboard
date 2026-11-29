@@ -1,11 +1,66 @@
 import { useState } from 'react'
-import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, KeyValue, Spinner, Input } from '../components/ui.jsx'
+import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, KeyValue, Spinner, Input, Pill } from '../components/ui.jsx'
 import { api } from '../api.js'
 import ExportButtons from '../components/ExportButtons.jsx'
 
 // Shows the error of one part (e.g. crt.sh down) without blocking the rest
 function SectionError({ error }) {
   return <p className="font-mono text-sm text-amber-300">[!] {error}</p>
+}
+
+// Website info: title, server, security headers, robots.txt and security.txt
+function WebCard({ web }) {
+  if (!web) return null
+  if (web.error)
+    return (
+      <Card title="Website" className="xl:col-span-2">
+        <SectionError error={web.error} />
+      </Card>
+    )
+  const sec = web['security headers']
+  const [have, total] = sec.score.split('/').map(Number)
+  const tone = have >= total - 1 ? 'green' : have >= total / 2 ? 'amber' : 'red'
+  return (
+    <Card title="Website" className="xl:col-span-2" actions={<Pill tone={tone}>security headers {sec.score}</Pill>}>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <KeyValue
+          data={{
+            'final url': web['final url'],
+            status: web.status,
+            https: web.https,
+            title: web.title,
+            server: web.server,
+            'powered by': web['powered by'],
+            generator: web.generator,
+          }}
+        />
+        <div className="space-y-1 font-mono text-xs">
+          {Object.entries(sec.present).map(([name, value]) => (
+            <div key={name} className="break-all">
+              <span className="text-emerald-400">[ok]</span> <span className="text-zinc-300">{name}</span>{' '}
+              <span className="text-zinc-600">{value.length > 80 ? value.slice(0, 80) + '...' : value}</span>
+            </div>
+          ))}
+          {Object.entries(sec.missing).map(([name, why]) => (
+            <div key={name}>
+              <span className="text-red-400">[--]</span> <span className="text-zinc-300">{name}</span>{' '}
+              <span className="text-zinc-600">- {why}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      {['robots.txt', 'security.txt'].map((file) => (
+        <div key={file} className="mt-4">
+          <div className="mb-1 font-mono text-xs text-zinc-500">{file}</div>
+          {web[file] ? (
+            <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded bg-zinc-950 p-2 font-mono text-xs text-zinc-400">{web[file]}</pre>
+          ) : (
+            <p className="font-mono text-xs text-zinc-600">not found</p>
+          )}
+        </div>
+      ))}
+    </Card>
+  )
 }
 
 export default function DomainRecon({ tool }) {
@@ -73,6 +128,8 @@ export default function DomainRecon({ tool }) {
               </table>
             )}
           </Card>
+
+          <WebCard web={result.web} />
 
           <Card title={`Subdomains (crt.sh)${subs.count !== undefined ? ` - ${subs.count}` : ''}`} className="xl:col-span-2">
             {subs.error ? (
