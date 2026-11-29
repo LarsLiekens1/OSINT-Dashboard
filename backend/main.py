@@ -24,6 +24,12 @@ app.add_middleware(
 )
 
 
+import auth  # noqa: E402
+
+app.middleware("http")(auth.middleware)  # optional password gate (off unless DASHBOARD_PASSWORD is set)
+app.include_router(auth.router, prefix="/api", tags=["auth"])
+
+
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
     # One clean log line per request instead of the default uvicorn log

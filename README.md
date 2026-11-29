@@ -142,6 +142,7 @@ View the logs with `docker compose logs -f backend`.
 | `IPINFO_TOKEN` | *(empty)* | Optional: use ipinfo.io (HTTPS) instead of ip-api.com |
 | `GITHUB_TOKEN` | *(empty)* | Optional free token: GitHub limit from 60 to 5000 requests/hour |
 | `CORS_ORIGINS` | `http://localhost:5173` | Frontends allowed to call the API |
+| `DASHBOARD_PASSWORD` | *(empty)* | Set a password to lock the whole dashboard (for a home-server deploy) |
 
 ---
 
@@ -523,6 +524,13 @@ workflow (`.github/workflows/ci.yml`) runs those tests and builds the frontend o
 
 See [RESOURCES.md](RESOURCES.md) for a curated list of OSINT tools (legitimate, open source and grey-market) and the
 ethical line this project holds.
+
+## Optional password lock
+
+By default the dashboard needs no login. Set `DASHBOARD_PASSWORD` in `.env` and the whole thing is locked behind a
+simple shared-password screen - useful when you expose it on a home server. The backend then rejects API calls without
+a valid session cookie (except the health check), and the frontend shows an unlock screen. It is a single shared
+password, not a full user system.
 
 ## Security in short
 - Input validation on every endpoint (regex, length limits, `ipaddress`, IDN → punycode).

@@ -41,3 +41,6 @@ CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5
 # Optional API keys (empty = free source without a key)
 IPINFO_TOKEN = os.getenv("IPINFO_TOKEN", "").strip()
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()  # free, raises the GitHub limit from 60 to 5000 requests/hour
+
+# Optional: lock the dashboard behind a shared password (empty = no login required)
+DASHBOARD_PASSWORD = os.getenv("DASHBOARD_PASSWORD", "").strip()
