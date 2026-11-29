@@ -1,5 +1,5 @@
-# Email check: formaat valideren, MX-records van het domein opvragen en wegwerpdomeinen herkennen.
-# We sturen géén mail en praten niet met de mailserver: alleen DNS.
+# Email check: validate the format, look up the domain's MX records and detect disposable domains.
+# We do NOT send any mail and never talk to the mail server: DNS only.
 import re
 
 import dns.asyncresolver
@@ -13,7 +13,7 @@ import validate
 
 router = APIRouter()
 
-# Praktische regex voor het deel vóór de @ (RFC 5322 "dot-atom", zonder exotische quotes)
+# Practical regex for the part before the @ (RFC 5322 "dot-atom", without exotic quoting)
 LOCAL_RE = re.compile(r"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*$")
 
 DISPOSABLE = {
@@ -29,64 +29,64 @@ ROLE_ACCOUNTS = {"admin", "info", "contact", "support", "sales", "noreply", "no-
 
 
 def is_disposable(domain: str) -> bool:
-    # Ook subdomeinen meetellen: x.mailinator.com is ook wegwerp
+    # Subdomains count too: x.mailinator.com is also disposable
     parts = domain.split(".")
     return any(".".join(parts[i:]) in DISPOSABLE for i in range(len(parts) - 1))
 
 
-async def mx_records(domain: str) -> tuple[list[str], str | None]:
+async def mx_records(domain: str) -> tuple[list[str], str | None, bool]:
+    # Returns (MX records, note, can the domain receive mail?)
     try:
         answer = await dns.asyncresolver.resolve(domain, "MX", lifetime=5)
         records = sorted((r.preference, r.exchange.to_text().rstrip(".")) for r in answer)
-        # "0 ." = null MX (RFC 7505): dit domein ontvangt expliciet géén mail
+        # "0 ." = null MX (RFC 7505): this domain explicitly accepts NO mail
         if records == [(0, "")]:
-            return [], "Domein weigert expliciet e-mail (null MX)."
-        return [f"{p} {host}" for p, host in records], None
+            return [], "Domain explicitly refuses email (null MX).", False
+        return [f"{p} {host}" for p, host in records], None, True
     except dns.resolver.NXDOMAIN:
-        return [], "Domein bestaat niet."
+        return [], "Domain does not exist.", False
     except (dns.resolver.NoAnswer, dns.resolver.NoNameservers):
-        # Geen MX? Volgens de standaard valt mail dan terug op het A-record
+        # No MX? According to the standard, mail then falls back to the A record
         try:
             await dns.asyncresolver.resolve(domain, "A", lifetime=5)
-            return [], "Geen MX-records, maar wel een A-record (mail kan daarheen gaan)."
+            return [], "No MX records, but there is an A record (mail can go there).", True
         except dns.exception.DNSException:
-            return [], "Geen MX- of A-records: dit domein kan geen mail ontvangen."
+            return [], "No MX or A records: this domain cannot receive mail.", False
     except dns.exception.Timeout:
-        return [], "DNS-timeout."
+        return [], "DNS timeout.", False
 
 
 @router.get("/email")
 async def email_check(email: str = Query(..., max_length=320)):
     email = email.strip()
     local, sep, domain_part = email.rpartition("@")
-    # Formaatcontrole: precies één @, lengtes volgens RFC 5321, geldige tekens
+    # Format check: exactly one @, lengths per RFC 5321, valid characters
     if not sep or not local or len(email) > 254 or len(local) > 64 or not LOCAL_RE.fullmatch(local):
-        raise HTTPException(400, "Ongeldig e-mailformaat, bv. naam@example.com.")
+        raise HTTPException(400, "Invalid email format, e.g. name@example.com.")
     try:
         domain = validate.domain(domain_part)
     except HTTPException:
-        raise HTTPException(400, "Ongeldig domein in het e-mailadres.")
+        raise HTTPException(400, "Invalid domain in the email address.")
 
-    mx, note = await mx_records(domain)
+    mx, note, can_receive = await mx_records(domain)
     disposable = is_disposable(domain)
-    can_receive = bool(mx) or (note or "").startswith("Geen MX-records, maar")
 
     if disposable:
-        verdict = "Wegwerpadres: waarschijnlijk tijdelijk of anoniem."
+        verdict = "Disposable address: probably temporary or anonymous."
     elif not can_receive:
-        verdict = "Dit domein kan (waarschijnlijk) geen mail ontvangen."
+        verdict = "This domain (probably) cannot receive mail."
     else:
-        verdict = "Formaat en domein zien er geldig uit."
+        verdict = "Format and domain look valid."
     history.add("email", f"{local}@{domain}", verdict)
     return {
         "email": f"{local}@{domain}",
-        "formaat geldig": True,
-        "domein": domain,
+        "valid format": True,
+        "domain": domain,
         "mx": mx,
-        "mx opmerking": note,
-        "kan mail ontvangen": can_receive,
-        "wegwerpdomein": disposable,
-        "gratis provider": domain in FREE_PROVIDERS,
-        "rol-adres": local.lower() in ROLE_ACCOUNTS,
-        "conclusie": verdict,
+        "mx note": note,
+        "can receive mail": can_receive,
+        "disposable": disposable,
+        "free provider": domain in FREE_PROVIDERS,
+        "role address": local.lower() in ROLE_ACCOUNTS,
+        "verdict": verdict,
     }

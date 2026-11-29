@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Monospace als "terminal"-font voor het hele dashboard */
+/* Monospace "terminal" font for the whole dashboard */
 @theme {
   --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, monospace;
 }
@@ -9,7 +9,7 @@ html, body, #root {
   height: 100%;
 }
 
-/* Donkere, smalle scrollbars */
+/* Dark, thin scrollbars */
 * {
   scrollbar-color: #3f3f46 transparent;
   scrollbar-width: thin;

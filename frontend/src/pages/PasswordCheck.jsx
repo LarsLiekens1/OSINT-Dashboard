@@ -33,15 +33,15 @@ export default function PasswordCheck({ tool }) {
           type={show ? 'text' : 'password'}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="wachtwoord"
+          placeholder="password"
           autoComplete="off"
           className="min-w-64 flex-1"
         />
         <Button type="button" variant="ghost" onClick={() => setShow(!show)}>
-          {show ? 'Verberg' : 'Toon'}
+          {show ? 'Hide' : 'Show'}
         </Button>
         <Button type="submit" disabled={loading || !password}>
-          {loading ? 'Bezig...' : 'Check'}
+          {loading ? 'Working...' : 'Check'}
         </Button>
       </form>
       <ErrorBox error={error} />
@@ -50,33 +50,33 @@ export default function PasswordCheck({ tool }) {
         <div className="mb-6 space-y-4">
           <div
             className={`rounded-md border px-4 py-3 font-mono text-sm ${
-              result.gelekt ? 'border-red-500/40 bg-red-500/10 text-red-300' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+              result.breached ? 'border-red-500/40 bg-red-500/10 text-red-300' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
             }`}
           >
-            {result.gelekt
-              ? `[x] Dit wachtwoord kwam ${result['aantal keer gezien'].toLocaleString('nl-BE')} keer voor in datalekken. Gebruik het niet!`
-              : '[ok] Niet gevonden in bekende datalekken (wat niet betekent dat het sterk is).'}
+            {result.breached
+              ? `[x] This password appeared ${result['times seen'].toLocaleString('en-US')} times in data breaches. Don't use it!`
+              : "[ok] Not found in known data breaches (which doesn't mean it's strong)."}
           </div>
-          <Card title="Technische details" actions={<ExportButtons data={result} name="password-check" />}>
+          <Card title="Technical details" actions={<ExportButtons data={result} name="password-check" />}>
             <KeyValue data={result} />
           </Card>
         </div>
       )}
 
-      {/* Uitleg van k-anonymity */}
-      <Card title="Waarom is dit veilig? (k-anonymity)">
+      {/* Explanation of k-anonymity */}
+      <Card title="Why is this safe? (k-anonymity)">
         <ol className="list-decimal space-y-1 pl-5 text-sm text-zinc-400">
-          <li>Het wachtwoord wordt gehasht met SHA-1 (40 tekens).</li>
+          <li>The password is hashed with SHA-1 (40 characters).</li>
           <li>
-            Alleen de <span className="text-emerald-300">eerste 5 tekens</span> van die hash gaan naar Have I Been Pwned.
+            Only the <span className="text-emerald-300">first 5 characters</span> of that hash are sent to Have I Been Pwned.
           </li>
-          <li>HIBP stuurt alle (honderden) gelekte hashes terug die met die 5 tekens beginnen.</li>
-          <li>De vergelijking met de rest van de hash gebeurt lokaal, bij ons.</li>
+          <li>HIBP returns all (hundreds of) leaked hashes that start with those 5 characters.</li>
+          <li>The comparison with the rest of the hash happens locally, on our side.</li>
         </ol>
         <p className="mt-3 text-sm text-zinc-500">
-          HIBP ziet dus nooit je wachtwoord of de volledige hash, en weet niet welke van die honderden kandidaten je zocht.
-          Met padding (nepresultaten) verraadt zelfs de grootte van het antwoord niets. Het wachtwoord wordt ook niet opgeslagen
-          in de geschiedenis.
+          So HIBP never sees your password or the full hash, and doesn't know which of those hundreds of candidates you were
+          looking for. With padding (fake results) even the size of the response reveals nothing. The password is also never
+          stored in the history.
         </p>
       </Card>
     </div>

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-// Kaartje met één punt (Leaflet + gratis OpenStreetMap-tiles)
+// Map with a single point (Leaflet + free OpenStreetMap tiles)
 export default function MapView({ lat, lon, zoom = 13 }) {
   const ref = useRef(null)
 
@@ -12,9 +12,9 @@ export default function MapView({ lat, lon, zoom = 13 }) {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map)
-    // circleMarker i.p.v. standaard marker: geen losse icoon-afbeeldingen nodig
+    // circleMarker instead of the default marker: no separate icon images needed
     L.circleMarker([lat, lon], { radius: 9, color: '#34d399', weight: 3, fillOpacity: 0.4 }).addTo(map)
-    return () => map.remove() // opruimen bij wisselen van resultaat
+    return () => map.remove() // clean up when the result changes
   }, [lat, lon, zoom])
 
   return (

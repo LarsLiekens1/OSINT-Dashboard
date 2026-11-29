@@ -1,5 +1,5 @@
-# Bekende wegwerp-/tijdelijke e-maildomeinen (één per regel).
-# Uitbreiden kan met de lijst van https://github.com/disposable-email-domains/disposable-email-domains
+# Known disposable/temporary email domains (one per line).
+# Extend it with the list from https://github.com/disposable-email-domains/disposable-email-domains
 10minutemail.com
 10minutemail.net
 20minutemail.com

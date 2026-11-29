@@ -1,14 +1,14 @@
-# Nette terminal-output: ASCII-banner bij het opstarten en één compacte regel per request.
+# Clean terminal output: ASCII banner on startup and one compact line per request.
 import os
 import sys
 import time
 
-# Zet ANSI-kleuren aan in oudere Windows-consoles en forceer UTF-8 output
+# Enable ANSI colours in older Windows consoles and force UTF-8 output
 os.system("")
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-# Kleuren uit als NO_COLOR gezet is (standaardconventie)
+# Colours off when NO_COLOR is set (standard convention)
 _USE_COLOR = "NO_COLOR" not in os.environ
 
 
@@ -35,7 +35,7 @@ BANNER = r"""
 
 
 def _box(rows: list[tuple[str, str]]) -> str:
-    # Tekent een kader rond label/waarde-paren, breedte past zich aan
+    # Draws a frame around label/value pairs; width adapts to the content
     width = max(len(f"{k:<8} {v}") for k, v in rows) + 4
     lines = ["  +" + "-" * width + "+"]
     for k, v in rows:
@@ -53,18 +53,18 @@ def print_banner(host: str, port: int, tools: list[str]) -> None:
     print(_box([
         ("API", f"{url}/api"),
         ("Docs", f"{url}/docs"),
-        ("Tools", f"{len(tools)} geladen"),
+        ("Tools", f"{len(tools)} loaded"),
     ]))
     print()
     print("  " + dim("tools: ") + dim(", ".join(tools)))
-    print("  " + yellow("[!]") + dim(" Alleen voor eigen onderzoek, met toestemming of educatief gebruik."))
-    print("  " + dim("Ctrl+C om te stoppen") + "\n")
-    print("  " + dim(f"{'TIJD':<9} {'METHODE':<7} {'STATUS':<6} {'DUUR':>7}  PAD"))
+    print("  " + yellow("[!]") + dim(" Only for your own research, with consent, or for educational use."))
+    print("  " + dim("Ctrl+C to stop") + "\n")
+    print("  " + dim(f"{'TIME':<9} {'METHOD':<7} {'STATUS':<6} {'TOOK':>7}  PATH"))
     print("  " + dim("-" * 60))
 
 
 def log_request(method: str, path: str, status: int, ms: float) -> None:
-    # Kleur van de statuscode: groen = ok, geel = clientfout, rood = serverfout
+    # Status colour: green = ok, yellow = client error, red = server error
     color = green if status < 400 else yellow if status < 500 else red
     stamp = time.strftime("%H:%M:%S")
     print(f"  {dim(stamp)}  {bold(f'{method:<7}')} {color(f'{status:<6}')} {dim(f'{ms:>5.0f}ms')}  {path}", flush=True)

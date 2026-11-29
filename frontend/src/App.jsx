@@ -13,7 +13,7 @@ import PhoneInfo from './pages/PhoneInfo.jsx'
 import Wayback from './pages/Wayback.jsx'
 import { TOOLS } from './tools.js'
 
-// Koppeling tool-id -> pagina-component
+// Mapping tool id -> page component
 const PAGES = {
   username: UsernameSearch,
   metadata: Metadata,
@@ -35,11 +35,11 @@ export default function App() {
             <Route path="/" element={<Home />} />
             {TOOLS.map((t) => {
               const Page = PAGES[t.id]
-              // key = tool-id: bij wisselen van tool start de pagina met een schone state
+              // key = tool id: switching tools starts the page with a clean state
               return <Route key={t.id} path={`/${t.id}`} element={<Page key={t.id} tool={t} />} />
             })}
             <Route path="/history" element={<History />} />
-            <Route path="*" element={<p className="font-mono text-zinc-500">404 - pagina niet gevonden</p>} />
+            <Route path="*" element={<p className="font-mono text-zinc-500">404 - page not found</p>} />
           </Routes>
         </main>
         <Disclaimer />

@@ -1,11 +1,11 @@
-// Eén centrale lijst van alle tools: gebruikt door de sidebar, de homepagina en de routes.
+// One central list of all tools: used by the sidebar, the home page and the routes.
 export const TOOLS = [
-  { id: 'username', name: 'Username search', badge: '@', desc: 'Zoek een gebruikersnaam op 100 sites: socials, dev, media en gaming (live).' },
-  { id: 'metadata', name: 'Metadata extractor', badge: 'EX', desc: 'Lees EXIF/metadata uit afbeeldingen, PDF en docx en strip ze.' },
-  { id: 'domain', name: 'Domain recon', badge: 'DNS', desc: 'WHOIS (RDAP), DNS-records en subdomeinen via crt.sh.' },
-  { id: 'ip', name: 'IP lookup', badge: 'IP', desc: 'Geolocatie, ASN/ISP en reverse DNS van een IP-adres.' },
-  { id: 'email', name: 'Email check', badge: 'MX', desc: 'Formaat, MX-records en wegwerpdomein-detectie.' },
-  { id: 'password', name: 'Password breach', badge: '***', desc: 'Check of een wachtwoord gelekt is via k-anonymity (HIBP).' },
-  { id: 'phone', name: 'Phone info', badge: '+32', desc: 'Land, type, provider en geldigheid van een telefoonnummer.' },
-  { id: 'wayback', name: 'Wayback lookup', badge: 'WB', desc: 'Oude snapshots van een URL via de Wayback Machine.' },
+  { id: 'username', name: 'Username search', badge: '@', desc: 'Search a username on 100+ sites: social media, dev, media and gaming (live).' },
+  { id: 'metadata', name: 'Metadata extractor', badge: 'EX', desc: 'Read EXIF/metadata from images, PDF and docx, and strip it.' },
+  { id: 'domain', name: 'Domain recon', badge: 'DNS', desc: 'WHOIS (RDAP), DNS records and subdomains via crt.sh.' },
+  { id: 'ip', name: 'IP lookup', badge: 'IP', desc: 'Geolocation, ASN/ISP and reverse DNS of an IP address.' },
+  { id: 'email', name: 'Email check', badge: 'MX', desc: 'Format, MX records and disposable domain detection.' },
+  { id: 'password', name: 'Password breach', badge: '***', desc: 'Check whether a password has been leaked using k-anonymity (HIBP).' },
+  { id: 'phone', name: 'Phone info', badge: '+32', desc: 'Country, type, carrier and validity of a phone number.' },
+  { id: 'wayback', name: 'Wayback lookup', badge: 'WB', desc: 'Old snapshots of a URL via the Wayback Machine.' },
 ]

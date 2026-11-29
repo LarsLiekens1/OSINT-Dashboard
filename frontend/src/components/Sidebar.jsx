@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { TOOLS } from '../tools.js'
 
-// Stijl van een menu-item, actief item krijgt een groene accent
+// Menu item style; the active item gets a green accent
 const linkClass = ({ isActive }) =>
   `flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
     isActive ? 'bg-emerald-500/10 text-emerald-300' : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100'
@@ -32,9 +32,9 @@ export default function Sidebar() {
             <Badge>{t.badge}</Badge> {t.name}
           </NavLink>
         ))}
-        <div className="px-3 pb-1 pt-4 font-mono text-[10px] uppercase tracking-widest text-zinc-600">Overig</div>
+        <div className="px-3 pb-1 pt-4 font-mono text-[10px] uppercase tracking-widest text-zinc-600">Other</div>
         <NavLink to="/history" className={linkClass}>
-          <Badge>H</Badge> Geschiedenis
+          <Badge>H</Badge> History
         </NavLink>
       </nav>
     </aside>

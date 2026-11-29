@@ -18,8 +18,8 @@ export default function Metadata({ tool }) {
     setFile(f)
     setResult(null)
     setError('')
-    // Eerst in de browser checken: scheelt een upload als het toch te groot is
-    if (f.size > MAX_MB * 1024 * 1024) return setError(`Bestand is te groot (max ${MAX_MB} MB).`)
+    // Check in the browser first: saves an upload if it's too large anyway
+    if (f.size > MAX_MB * 1024 * 1024) return setError(`File is too large (max ${MAX_MB} MB).`)
     setLoading(true)
     try {
       const body = new FormData()
@@ -32,7 +32,7 @@ export default function Metadata({ tool }) {
     }
   }
 
-  // Schone versie ophalen en als download aanbieden
+  // Fetch the clean version and offer it as a download
   async function downloadClean() {
     const body = new FormData()
     body.append('file', file)
@@ -44,7 +44,7 @@ export default function Metadata({ tool }) {
       a.click()
       URL.revokeObjectURL(url)
     } catch (e) {
-      setError(e.message === 'Failed to fetch' ? 'Backend niet bereikbaar.' : e.message)
+      setError(e.message === 'Failed to fetch' ? 'Backend unreachable.' : e.message)
     }
   }
 
@@ -52,7 +52,7 @@ export default function Metadata({ tool }) {
     <div>
       <PageHeader badge={tool.badge} title={tool.name} desc={tool.desc} />
 
-      {/* Upload-zone: klikken of slepen */}
+      {/* Upload zone: click or drag */}
       <label
         onDragOver={(e) => {
           e.preventDefault()
@@ -68,17 +68,21 @@ export default function Metadata({ tool }) {
           dragging ? 'border-emerald-500 bg-emerald-500/5' : 'border-zinc-700 hover:border-zinc-500'
         }`}
       >
-        <span className="font-mono text-sm text-zinc-300">{file ? file.name : 'Sleep een bestand hierheen of klik om te kiezen'}</span>
+        <span className="font-mono text-sm text-zinc-300">{file ? file.name : 'Drop a file here or click to choose one'}</span>
         <span className="mt-1 font-mono text-xs text-zinc-600">jpg, png, webp, pdf, docx - max {MAX_MB} MB</span>
-        <input type="file" accept={ACCEPT} className="hidden" onChange={(e) => {
+        <input
+          type="file"
+          accept={ACCEPT}
+          className="hidden"
+          onChange={(e) => {
             if (e.target.files[0]) analyse(e.target.files[0])
-            e.target.value = '' // zodat hetzelfde bestand opnieuw kiezen ook werkt
+            e.target.value = '' // so picking the same file again also works
           }}
         />
       </label>
 
       <ErrorBox error={error} />
-      {loading && <Spinner text="Metadata uitlezen..." />}
+      {loading && <Spinner text="Reading metadata..." />}
 
       {result && (
         <div className="space-y-4">
@@ -89,18 +93,18 @@ export default function Metadata({ tool }) {
             <div className="flex items-center gap-3">
               <ExportButtons data={result} name="metadata" />
               <Button variant="ghost" onClick={downloadClean}>
-                Download schone versie
+                Download clean version
               </Button>
             </div>
           </div>
 
           {result.gps && (
-            <Card title="GPS-locatie">
+            <Card title="GPS location">
               <MapView lat={result.gps.lat} lon={result.gps.lon} />
             </Card>
           )}
 
-          {Object.keys(result.sections).length === 0 && <p className="text-sm text-zinc-500">Geen metadata gevonden.</p>}
+          {Object.keys(result.sections).length === 0 && <p className="text-sm text-zinc-500">No metadata found.</p>}
           {Object.entries(result.sections).map(([name, data]) => (
             <Card key={name} title={name}>
               <KeyValue data={data} />

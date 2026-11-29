@@ -9,56 +9,58 @@
  \____/|_____/|_____|_| \_|  |_|   D A S H B O A R D
 ```
 
-Een zelfgebouwd **OSINT-dashboard**: één webapplicatie met acht OSINT-tools, elk met een eigen pagina.
-Ik heb alle tools zelf geschreven, geïnspireerd op bekende tools zoals Sherlock en exiftool.
+A self-built **OSINT dashboard**: one web application with eight OSINT tools, each on its own page.
+I wrote all the tools myself, inspired by well-known tools such as Sherlock and exiftool.
 
 **Stack:** Python 3.12 · FastAPI · httpx (async) · SQLite · React · Vite · Tailwind · Leaflet · Docker
 
 ![Home](docs/screenshots/home.png)
 
-> **Disclaimer:** gebruik deze tools alleen voor eigen onderzoek, met toestemming van de betrokkene of voor
-> educatieve doeleinden. Respecteer privacy, de wet en de gebruiksvoorwaarden van de bevraagde diensten.
+> **Disclaimer:** only use these tools for your own research, with the consent of the person involved, or for
+> educational purposes. Respect privacy, the law and the terms of service of the services you query.
 
 ---
 
 ## Features
 
-| Tool | Wat doet het? | Bron (gratis) |
+| Tool | What it does | Source (free) |
 |---|---|---|
-| **Username search** | Zoekt een gebruikersnaam op 100 sites (o.a. Instagram, TikTok, X, YouTube, Twitch, Threads, Pinterest, Mastodon, GitHub), met live resultaten via SSE | De sites zelf (`backend/data/sites.json`) |
-| **Metadata extractor** | EXIF/GPS uit foto's, metadata uit PDF en docx, plus download van een opgeschoonde versie | Lokaal (Pillow, pypdf) |
-| **Domain recon** | WHOIS, DNS-records (A, AAAA, MX, TXT, NS, CNAME, SOA) en subdomeinen | RDAP / WHOIS, DNS, crt.sh |
-| **IP lookup** | Geolocatie, ASN/ISP, proxy- en hostingdetectie, reverse DNS, kaart | ip-api.com (of ipinfo.io met token) |
-| **Email check** | Formaat, MX-records, wegwerpdomein, gratis provider, rol-adres | DNS + lokale lijst |
-| **Password breach** | Controleert of een wachtwoord gelekt is, met k-anonymity | Have I Been Pwned |
-| **Phone info** | Land, type, oorspronkelijke provider, geldigheid, tijdzone, formaten | Lokaal (phonenumbers) |
-| **Wayback lookup** | Eerste snapshot en de 100 recentste snapshots van een URL | Wayback Machine (CDX API) |
+| **Username search** | Searches a username on 105 sites (incl. Instagram, TikTok, X, YouTube, Twitch, Threads, Pinterest, Mastodon, GitHub), with live results via SSE | The sites themselves (`backend/data/sites.json`) |
+| **Metadata extractor** | EXIF/GPS from photos, metadata from PDF and docx, plus downloading a cleaned version | Local (Pillow, pypdf) |
+| **Domain recon** | WHOIS, DNS records (A, AAAA, MX, TXT, NS, CNAME, SOA) and subdomains | RDAP / WHOIS, DNS, crt.sh |
+| **IP lookup** | Geolocation, ASN/ISP, proxy and hosting detection, reverse DNS, map | ip-api.com (or ipinfo.io with a token) |
+| **Email check** | Format, MX records, disposable domain, free provider, role address | DNS + local list |
+| **Password breach** | Checks whether a password has been leaked, using k-anonymity | Have I Been Pwned |
+| **Phone info** | Country, type, original carrier, validity, timezone, formats | Local (phonenumbers) |
+| **Wayback lookup** | First snapshot and the 100 most recent snapshots of a URL | Wayback Machine (CDX API) |
 
-Daarnaast:
-- **Zoekgeschiedenis** in SQLite: filteren, items verwijderen, alles wissen en opnieuw zoeken. Wachtwoorden worden nooit opgeslagen.
-- **Export** van elk resultaat naar JSON of CSV, met bescherming tegen CSV-injectie.
-- **Nette foutafhandeling** voor timeouts, rate limits en ongeldige input, met duidelijke Nederlandse meldingen.
-- **Een rustige terminal:** een ASCII-banner bij het opstarten en één gekleurde logregel per request.
+Also included:
+- **Search history** in SQLite: filter, delete single items, clear everything and search again. Passwords are never stored.
+- **Export** of every result to JSON or CSV, with protection against CSV injection.
+- **Clean error handling** for timeouts, rate limits and invalid input, with clear messages in the UI.
+- **A tidy terminal:** an ASCII banner on startup and one coloured log line per request.
+
+Everything is **free**: no paid APIs and no required API keys.
 
 ---
 
-## Snel starten (Windows)
+## Quick start (Windows)
 
-Dubbelklik **`start.bat`** in de projectmap. Het script:
-1. maakt de eerste keer de Python-omgeving aan en installeert alle pakketten,
-2. start de backend en de frontend elk in een eigen venster (de vensters "OSINT backend" en "OSINT frontend"),
-3. wacht tot beide klaar zijn en opent http://localhost:5173 in je browser.
+Double-click **`start.bat`** in the project folder. The script:
+1. creates the Python environment and installs all packages on the first run,
+2. starts the backend and the frontend, each in its own window ("OSINT backend" and "OSINT frontend"),
+3. waits until both are ready and opens http://localhost:5173 in your browser.
 
-Stoppen doe je door de twee vensters te sluiten.
+To stop, close the two windows.
 
-## Installatie (lokaal, handmatig)
+## Installation (manual)
 
-Vereisten: **Python 3.12+** en **Node.js 20+**.
+Requirements: **Python 3.12+** and **Node.js 20+**.
 
 ```bash
 git clone https://github.com/LarsLiekens1/OSINT-Dashboard.git
 cd OSINT-Dashboard
-cp .env.example .env        # optioneel, alle waarden hebben defaults
+cp .env.example .env        # optional, every setting has a default
 ```
 
 **Terminal 1: backend**
@@ -77,12 +79,12 @@ python -m venv .venv
   +---------------------------------------+
   |  API      http://127.0.0.1:8000/api   |
   |  Docs     http://127.0.0.1:8000/docs  |
-  |  Tools    8 geladen                   |
+  |  Tools    8 loaded                    |
   +---------------------------------------+
 
-  TIJD      METHODE STATUS    DUUR  PAD
+  TIME      METHOD  STATUS    TOOK  PATH
   ------------------------------------------------------------
-  14:11:09  GET     200     2051ms  /api/username/stream
+  14:11:09  GET     200     7051ms  /api/username/stream
 ```
 
 **Terminal 2: frontend**
@@ -93,159 +95,160 @@ npm install
 npm run dev
 ```
 
-Open daarna **http://localhost:5173**. De automatische API-documentatie (Swagger) staat op http://localhost:8000/docs.
+Then open **http://localhost:5173**. The automatic API documentation (Swagger) is at http://localhost:8000/docs.
 
-## Installatie met Docker
+## Installation with Docker
 
 ```bash
 docker compose up -d --build
 ```
 
-Open daarna **http://localhost:8080**. De frontend (nginx) stuurt `/api` door naar de backend-container. De
-backend is niet rechtstreeks bereikbaar van buitenaf en de geschiedenis staat in een Docker-volume (`osint-db`).
-Logs bekijk je met `docker compose logs -f backend`.
+Then open **http://localhost:8080**. The frontend (nginx) forwards `/api` to the backend container. The backend is
+not directly reachable from outside, and the history is stored in a Docker volume (`osint-db`).
+View the logs with `docker compose logs -f backend`.
 
-## Configuratie (`.env`)
+## Configuration (`.env`)
 
-| Variabele | Default | Uitleg |
+| Variable | Default | Description |
 |---|---|---|
-| `USER_AGENT` | `OSINT-Dashboard/1.0 (...)` | Duidelijke User-Agent voor alle uitgaande requests |
-| `HTTP_TIMEOUT` | `10` | Timeout per request (seconden) |
-| `USERNAME_CONCURRENCY` | `10` | Maximaal aantal gelijktijdige requests bij username search |
-| `MAX_UPLOAD_MB` | `10` | Maximale uploadgrootte voor de metadata-tool |
-| `IPINFO_TOKEN` | *(leeg)* | Optioneel: gebruik ipinfo.io (HTTPS) in plaats van ip-api.com |
-| `CORS_ORIGINS` | `http://localhost:5173` | Frontends die de API mogen aanroepen |
-
-Er is geen enkele betaalde API of verplichte key nodig.
+| `USER_AGENT` | `OSINT-Dashboard/1.0 (...)` | Clear User-Agent for all outgoing requests |
+| `BROWSER_USER_AGENT` | Chrome on Windows | Only used for sites marked `"browser": true` |
+| `HTTP_TIMEOUT` | `10` | Timeout per request (seconds) |
+| `USERNAME_CONCURRENCY` | `10` | Max number of simultaneous requests in username search |
+| `MAX_UPLOAD_MB` | `10` | Max upload size for the metadata tool |
+| `IPINFO_TOKEN` | *(empty)* | Optional: use ipinfo.io (HTTPS) instead of ip-api.com |
+| `CORS_ORIGINS` | `http://localhost:5173` | Frontends allowed to call the API |
 
 ---
 
-## Uitleg per tool
+## How each tool works
 
 ### Username search
 ![Username search](docs/screenshots/username.png)
 
-Elke site staat in `backend/data/sites.json` met een url-patroon en een detectiemethode:
-- `status`: bestaat het profiel, dan is de statuscode 200, anders 404.
-- `message`: er staat een bepaalde tekst op de pagina (`absent` = foutmelding, `present` = profieltekst).
-  In die tekst wordt `{}` vervangen door de gebruikersnaam. Instagram en Threads geven bijvoorbeeld altijd HTTP 200
-  terug, maar alleen bij een bestaand profiel staat `(@naam)` in de paginatitel.
-- `redirect`: onbestaande profielen worden doorgestuurd naar een herkenbare URL.
+Every site is listed in `backend/data/sites.json` with a URL pattern and a detection method:
+- `status`: if the profile exists, the status code is 200, otherwise 404.
+- `message`: a specific text is on the page (`absent` = error text, `present` = profile text).
+  In that text, `{}` is replaced by the username. Instagram and Threads, for example, always return HTTP 200, but
+  only an existing profile has `(@name)` in the page title.
+- `redirect`: non-existing profiles are redirected to a recognisable URL.
 
-Waar mogelijk gebruik ik een publieke API (`probe`) in plaats van de HTML-pagina, omdat die betrouwbaarder is.
-Per site kun je ook extra `headers` meegeven (bv. een cookie om de YouTube-toestemmingspagina over te slaan).
-Sites die een eerlijke User-Agent blokkeren (zoals Reddit, Facebook en LinkedIn) staan bewust niet in de lijst: we
-doen ons niet voor als browser.
-Alle requests lopen **async** via `httpx`, met een `asyncio.Semaphore` als concurrency-limiet. Elk resultaat gaat
-meteen naar de browser via **Server-Sent Events**. Per client geldt bovendien een limiet van 5 zoekopdrachten per
-minuut, zodat je de sites niet spamt.
+Where possible, a public API (`probe`) is used instead of the HTML page, because it is more reliable.
+Extra `headers` can be set per site (e.g. a cookie to skip the YouTube consent page). By default every request uses
+an honest User-Agent; a few sites that block bots are marked `"browser": true` and get regular browser headers.
 
-> Ik heb de sitelijst gevalideerd met een verzonnen naam (overal "niet gevonden") en met bestaande accounts.
-> "Gevonden" betekent alleen dat er een profiel met die naam bestaat, niet dat het dezelfde persoon is.
+All requests run **asynchronously** with `httpx`, with an `asyncio.Semaphore` as the concurrency limit. Each result is
+sent to the browser immediately via **Server-Sent Events**. On top of that there is a limit of 5 searches per minute
+per client, so the sites don't get spammed.
+
+> I validated the site list with a made-up name ("not found" everywhere) and with existing accounts.
+> "Found" only means that a profile with that name exists, not that it belongs to the same person.
+>
+> Some big sites (Reddit, Facebook, LinkedIn, Etsy, ...) are not included: they sit behind bot protection
+> (Cloudflare/Akamai) that recognises scripts by more than just the User-Agent.
 
 ### Metadata extractor
 ![Metadata](docs/screenshots/metadata.png)
 
-- **Afbeeldingen** (jpg/png/webp): EXIF (camera, software, datum), GPS omgezet naar decimale graden met een
-  Leaflet/OpenStreetMap-kaart, PNG-tekstvelden en ICC/XMP.
-- **PDF:** Document Info (auteur, producer, datums) en XMP.
-- **docx:** een docx is een zip-bestand; de metadata staat in `docProps/core.xml`, `app.xml` en `custom.xml`.
-- **Schone versie:** de afbeelding wordt opnieuw opgeslagen zonder metadata (oriëntatie blijft behouden), de PDF
-  wordt herschreven zonder info/XMP, en in de docx worden de eigenschappenbestanden geleegd.
+- **Images** (jpg/png/webp): EXIF (camera, software, date), GPS converted to decimal degrees with a
+  Leaflet/OpenStreetMap map, PNG text fields and ICC/XMP.
+- **PDF:** Document Info (author, producer, dates) and XMP.
+- **docx:** a docx is a zip file; the metadata lives in `docProps/core.xml`, `app.xml` and `custom.xml`.
+- **Clean version:** the image is re-saved without metadata (orientation is preserved), the PDF is rewritten without
+  info/XMP, and the property files inside the docx are emptied.
 
-**Veiligheid:** de tool controleert de grootte (max 10 MB), de extensie en de *magic bytes* (de inhoud moet bij de
-extensie passen). Er is een limiet op het aantal pixels tegen decompression bombs en een groottecheck op zip-onderdelen.
+**Security:** the tool checks the size (max 10 MB), the extension and the *magic bytes* (the content must match the
+extension). There is a pixel limit against decompression bombs and a size check on zip entries.
 
 ### Domain recon
 ![Domain recon](docs/screenshots/domain.png)
 
-- **WHOIS via RDAP**: de moderne JSON-opvolger van WHOIS. Heeft een TLD (zoals `.be`) geen RDAP, dan valt de tool
-  terug op klassieke WHOIS over TCP-poort 43, via een socket en dus zonder shell-commando.
-- **DNS** met `dnspython`. Alle recordtypes worden parallel opgevraagd.
-- **Subdomeinen via certificate transparency:** elk publiek TLS-certificaat wordt gelogd, en crt.sh doorzoekt die
-  logs. crt.sh is vaak traag of overbelast; de tool probeert het dan één keer opnieuw en toont de fout alleen in dat
-  onderdeel.
+- **WHOIS via RDAP**: the modern JSON successor of WHOIS. If a TLD (such as `.be`) has no RDAP, the tool falls back to
+  classic WHOIS over TCP port 43, using a socket, so without any shell command.
+- **DNS** with `dnspython`. All record types are queried in parallel.
+- **Subdomains via certificate transparency:** every public TLS certificate is logged, and crt.sh searches those logs.
+  crt.sh is often slow or overloaded; the tool then retries once and only shows the error in that section.
 
 ### IP lookup
 ![IP lookup](docs/screenshots/ip.png)
 
-Werkt met IPv4, IPv6 of een hostnaam. Een **reverse DNS**-lookup (PTR-record) geeft de hostnaam van het IP.
-Privé-adressen (192.168.x.x, ...) worden herkend en niet naar een externe API gestuurd.
+Works with IPv4, IPv6 or a hostname. A **reverse DNS** lookup (PTR record) gives the hostname of the IP.
+Private addresses (192.168.x.x, ...) are recognised and never sent to an external API.
 
 ### Email check
-Controleert het formaat (lengtes volgens RFC 5321), de MX-records (inclusief "null MX" en de terugval op het
-A-record) en een lijst met wegwerpdomeinen (`backend/data/disposable_domains.txt`). Er wordt **geen** mail verstuurd.
+Checks the format (lengths according to RFC 5321), the MX records (including "null MX" and the fallback to the
+A record) and a list of disposable domains (`backend/data/disposable_domains.txt`). **No** email is sent.
 
 ### Password breach check (k-anonymity)
 ![Password](docs/screenshots/password.png)
 
-1. Het wachtwoord wordt gehasht met SHA-1, bv. `CBFDAC6008F9CAB4083784CBD1874F76618D2A97`.
-2. Alleen de **eerste 5 tekens** (`CBFDA`) gaan naar `api.pwnedpasswords.com/range/CBFDA`.
-3. HIBP stuurt ±2000 hash-suffixen terug die met die 5 tekens beginnen.
-4. De vergelijking gebeurt **lokaal**.
+1. The password is hashed with SHA-1, e.g. `CBFDAC6008F9CAB4083784CBD1874F76618D2A97`.
+2. Only the **first 5 characters** (`CBFDA`) are sent to `api.pwnedpasswords.com/range/CBFDA`.
+3. HIBP returns about 2000 hash suffixes that start with those 5 characters.
+4. The comparison happens **locally**.
 
-HIBP ziet dus nooit het wachtwoord of de volledige hash, en kan niet weten welke van de ±2000 kandidaten je zocht.
-Met de `Add-Padding`-header komen er ook nepresultaten bij, zodat zelfs de grootte van het antwoord niets verraadt.
-Het wachtwoord gaat via POST (nooit in een URL) en wordt nergens opgeslagen.
+So HIBP never sees the password or the full hash, and cannot know which of the ~2000 candidates you were looking for.
+With the `Add-Padding` header fake results are added as well, so even the size of the response reveals nothing.
+The password is sent via POST (never in a URL) and is never stored.
 
 ### Phone info
 ![Phone](docs/screenshots/phone.png)
 
-Gebruikt `phonenumbers`, de Python-port van Google's libphonenumber. Dat werkt volledig offline. Let op: de
-"provider" is de oorspronkelijke operator. Door nummeroverdraagbaarheid kan het nummer intussen bij een andere
-operator zitten.
+Uses `phonenumbers`, the Python port of Google's libphonenumber. It works completely offline. Note: the "carrier" is
+the original operator. Because of number portability, the number may have moved to another operator since.
 
 ### Wayback lookup
 ![Wayback](docs/screenshots/wayback.png)
 
-Gebruikt de CDX API van archive.org met `collapse=timestamp:8` (maximaal één snapshot per dag). Je krijgt de eerste
-snapshot ooit en de 100 recentste, te filteren per jaar.
+Uses the archive.org CDX API with `collapse=timestamp:8` (at most one snapshot per day). You get the very first
+snapshot and the 100 most recent ones, filterable by year.
 
-### Geschiedenis
-![Geschiedenis](docs/screenshots/history.png)
+### History
+![History](docs/screenshots/history.png)
 
 ---
 
-## Projectstructuur
+## Project structure
 
 ```
 OSINT-Dashboard/
+├── start.bat                # Windows: start everything + open the browser
 ├── backend/
-│   ├── main.py              # FastAPI-app: routers, logging, foutafhandeling
-│   ├── run.py               # startpunt: ASCII-banner + uvicorn
-│   ├── config.py            # instellingen uit .env
-│   ├── net.py               # gedeelde httpx-client (User-Agent, timeouts, fouten)
-│   ├── validate.py          # inputvalidatie (domeinen, IP's)
-│   ├── history.py           # SQLite-geschiedenis + endpoints
-│   ├── terminal.py          # banner en gekleurde requestlog
-│   ├── data/                # sites.json, wegwerpdomeinen, database
-│   └── tools/               # één module per tool, elk met een eigen /api/<tool>
+│   ├── main.py              # FastAPI app: routers, logging, error handling
+│   ├── run.py               # entry point: ASCII banner + uvicorn
+│   ├── config.py            # settings from .env
+│   ├── net.py               # shared httpx client (User-Agent, timeouts, errors)
+│   ├── validate.py          # input validation (domains, IPs)
+│   ├── history.py           # SQLite history + endpoints
+│   ├── terminal.py          # banner and coloured request log
+│   ├── data/                # sites.json, disposable domains, database
+│   └── tools/               # one module per tool, each with its own /api/<tool>
 ├── frontend/
-│   ├── src/pages/           # één pagina per tool + Home + Geschiedenis
-│   ├── src/components/      # Sidebar, UI-bouwstenen, kaart, export
-│   └── nginx.conf           # productie: statische files + /api-proxy
+│   ├── src/pages/           # one page per tool + Home + History
+│   ├── src/components/      # sidebar, UI building blocks, map, export
+│   └── nginx.conf           # production: static files + /api proxy
 └── docker-compose.yml
 ```
 
 ## API
 
-| Methode | Endpoint | Omschrijving |
+| Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/health` | Status + geladen tools |
-| GET | `/api/username/stream?username=` | SSE-stream met resultaten |
+| GET | `/api/health` | Status + loaded tools |
+| GET | `/api/username/stream?username=` | SSE stream with results |
 | POST | `/api/metadata` · `/api/metadata/clean` | Upload (multipart `file`) |
-| GET | `/api/domain?domain=` | WHOIS + DNS + subdomeinen |
-| GET | `/api/ip?ip=` | IP of hostnaam |
-| GET | `/api/email?email=` | E-mailcheck |
+| GET | `/api/domain?domain=` | WHOIS + DNS + subdomains |
+| GET | `/api/ip?ip=` | IP or hostname |
+| GET | `/api/email?email=` | Email check |
 | POST | `/api/password` | `{"password": "..."}` |
-| GET | `/api/phone?number=&region=BE` | Nummerinfo |
+| GET | `/api/phone?number=&region=BE` | Number info |
 | GET | `/api/wayback?url=` | Snapshots |
-| GET / DELETE | `/api/history` · `/api/history/{id}` | Geschiedenis |
+| GET / DELETE | `/api/history` · `/api/history/{id}` | History |
 
-## Beveiliging in het kort
-- Inputvalidatie op elk endpoint (regex, lengtelimieten, `ipaddress`, IDN → punycode).
-- Geen shell-commando's: WHOIS gaat via een socket en DNS via `dnspython`, dus geen command injection.
-- SQL met parameters (`?`), dus geen SQL-injectie.
-- Uploads worden beperkt in grootte en type en gecontroleerd op magic bytes, met bescherming tegen decompression bombs.
-- Duidelijke User-Agent, timeouts, een concurrency-limiet en een rate limit op uitgaande requests.
-- In Docker draait de backend als niet-root gebruiker en is hij alleen bereikbaar via nginx.
+## Security in short
+- Input validation on every endpoint (regex, length limits, `ipaddress`, IDN → punycode).
+- No shell commands: WHOIS goes through a socket and DNS through `dnspython`, so no command injection.
+- SQL with parameters (`?`), so no SQL injection.
+- Uploads are limited in size and type and checked for magic bytes, with protection against decompression bombs.
+- Clear User-Agent, timeouts, a concurrency limit and a rate limit on outgoing requests.
+- In Docker the backend runs as a non-root user and is only reachable through nginx.

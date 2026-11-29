@@ -1,4 +1,4 @@
-# Zoekgeschiedenis in SQLite (ingebouwd in Python, geen aparte databaseserver nodig).
+# Search history in SQLite (built into Python, no separate database server needed).
 import sqlite3
 from contextlib import closing
 from datetime import datetime
@@ -13,7 +13,7 @@ router = APIRouter()
 def connect() -> sqlite3.Connection:
     config.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(config.DB_PATH)
-    conn.row_factory = sqlite3.Row  # rijen als dict-achtige objecten
+    conn.row_factory = sqlite3.Row  # rows as dict-like objects
     return conn
 
 
@@ -31,7 +31,7 @@ def init() -> None:
 
 
 def add(tool: str, query: str, summary: str = "") -> None:
-    # Parameters (?) i.p.v. f-strings: zo is SQL-injectie onmogelijk
+    # Parameters (?) instead of f-strings: this makes SQL injection impossible
     with closing(connect()) as conn, conn:
         conn.execute(
             "INSERT INTO history (tool, query, summary, created_at) VALUES (?, ?, ?, ?)",
@@ -60,8 +60,8 @@ def clear_history():
 def delete_item(item_id: int):
     with closing(connect()) as conn, conn:
         if conn.execute("DELETE FROM history WHERE id = ?", (item_id,)).rowcount == 0:
-            raise HTTPException(404, "Item niet gevonden.")
+            raise HTTPException(404, "Item not found.")
     return {"deleted": 1}
 
 
-init()  # tabel aanmaken bij het opstarten
+init()  # create the table on startup

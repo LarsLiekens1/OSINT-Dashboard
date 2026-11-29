@@ -4,7 +4,7 @@ import { TOOLS } from '../tools.js'
 import { api } from '../api.js'
 
 export default function Home() {
-  // null = nog aan het checken, true/false = backend online/offline
+  // null = still checking, true/false = backend online/offline
   const [online, setOnline] = useState(null)
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function Home() {
 | |__| |____) |_| |_| |\  |  | |
  \____/|_____/|_____|_| \_|  |_|   D A S H B O A R D`}</pre>
       <p className="mb-6 max-w-2xl text-sm text-zinc-400">
-        Een verzameling eigen OSINT-tools in één dashboard. Kies een tool hieronder of in de sidebar.
+        A collection of self-built OSINT tools in one dashboard. Pick a tool below or in the sidebar.
       </p>
 
       <div className="mb-8 flex items-center gap-2 font-mono text-xs">
@@ -29,7 +29,7 @@ export default function Home() {
           className={`h-2 w-2 rounded-full ${online === null ? 'bg-zinc-500' : online ? 'bg-emerald-400' : 'bg-red-500'}`}
         />
         <span className="text-zinc-400">
-          backend {online === null ? 'controleren...' : online ? 'online' : 'offline - start de FastAPI-server'}
+          backend {online === null ? 'checking...' : online ? 'online' : 'offline - start the FastAPI server'}
         </span>
       </div>
 

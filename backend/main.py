@@ -1,4 +1,4 @@
-# FastAPI-app: hier worden alle tool-routers samengebracht onder /api.
+# FastAPI app: all tool routers are combined here under /api.
 import time
 import traceback
 
@@ -14,7 +14,7 @@ from tools import domain, email_check, ip, metadata, password, phone, username, 
 
 app = FastAPI(title="OSINT Dashboard API", version="1.0.0")
 
-# CORS: alleen de frontend(s) uit de config mogen de API aanroepen
+# CORS: only the frontend(s) from the config may call the API
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,
@@ -25,34 +25,34 @@ app.add_middleware(
 
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
-    # Eén nette logregel per request in plaats van de standaard uvicorn-log
+    # One clean log line per request instead of the default uvicorn log
     start = time.perf_counter()
     try:
         response = await call_next(request)
     except Exception:
-        # Onverwachte fout: kort in de terminal tonen, de gebruiker krijgt een nette melding
+        # Unexpected error: show it briefly in the terminal, the user gets a clean message
         terminal.log_request(request.method, request.url.path, 500, (time.perf_counter() - start) * 1000)
         print(terminal.red("  " + traceback.format_exc().strip().splitlines()[-1]))
-        return JSONResponse({"detail": "Interne serverfout. Bekijk de backend-terminal voor details."}, 500)
+        return JSONResponse({"detail": "Internal server error. Check the backend terminal for details."}, 500)
     terminal.log_request(request.method, request.url.path, response.status_code, (time.perf_counter() - start) * 1000)
     return response
 
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, exc: RequestValidationError):
-    # Validatiefouten van FastAPI/Pydantic in begrijpelijk Nederlands
+    # FastAPI/Pydantic validation errors as one short, readable sentence
     err = exc.errors()[0]
-    field = err["loc"][-1] if err.get("loc") else "invoer"
+    field = err["loc"][-1] if err.get("loc") else "input"
     messages = {
-        "missing": "is verplicht",
-        "string_too_short": "is te kort",
-        "string_too_long": "is te lang",
-        "int_parsing": "moet een getal zijn",
+        "missing": "is required",
+        "string_too_short": "is too short",
+        "string_too_long": "is too long",
+        "int_parsing": "must be a number",
     }
-    return JSONResponse({"detail": f"Ongeldige invoer: '{field}' {messages.get(err['type'], 'is ongeldig')}."}, 422)
+    return JSONResponse({"detail": f"Invalid input: '{field}' {messages.get(err['type'], 'is invalid')}."}, 422)
 
 
-# Elke tool is een module met een eigen router; alles komt onder /api
+# Every tool is a module with its own router; everything lives under /api
 MODULES = {
     "username": username,
     "metadata": metadata,
@@ -67,11 +67,11 @@ for name, module in MODULES.items():
     app.include_router(module.router, prefix="/api", tags=[name])
 app.include_router(history.router, prefix="/api", tags=["history"])
 
-# Namen van de geladen tools (voor de banner en /api/health)
+# Names of the loaded tools (for the banner and /api/health)
 TOOLS: list[str] = list(MODULES)
 
 
 @app.get("/api/health")
 def health():
-    # Simpele check zodat de frontend weet of de backend draait
+    # Simple check so the frontend knows whether the backend is running
     return {"status": "ok", "version": app.version, "tools": TOOLS}
