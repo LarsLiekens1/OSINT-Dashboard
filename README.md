@@ -25,7 +25,7 @@ I wrote all the tools myself, inspired by well-known tools such as Sherlock and 
 
 | Tool | What it does | Source (free) |
 |---|---|---|
-| **Username search** | Searches a username on 105 sites (incl. Instagram, TikTok, X, YouTube, Twitch, Threads, Pinterest, Mastodon, GitHub), with live results via SSE | The sites themselves (`backend/data/sites.json`) |
+| **Username search** | Searches a username on 470 validated sites (incl. Instagram, TikTok, X, YouTube, Twitch, Threads, Pinterest, Mastodon, GitHub), with live results via SSE | The sites themselves; list partly imported from Sherlock & Maigret |
 | **Metadata extractor** | EXIF/GPS from photos, metadata from PDF and docx, plus downloading a cleaned version | Local (Pillow, pypdf) |
 | **Domain recon** | WHOIS, DNS records (A, AAAA, MX, TXT, NS, CNAME, SOA) and subdomains | RDAP / WHOIS, DNS, crt.sh |
 | **IP lookup** | Geolocation, ASN/ISP, proxy and hosting detection, reverse DNS, map | ip-api.com (or ipinfo.io with a token) |
@@ -115,7 +115,7 @@ View the logs with `docker compose logs -f backend`.
 | `USER_AGENT` | `OSINT-Dashboard/1.0 (...)` | Clear User-Agent for all outgoing requests |
 | `BROWSER_USER_AGENT` | Chrome on Windows | Only used for sites marked `"browser": true` |
 | `HTTP_TIMEOUT` | `10` | Timeout per request (seconds) |
-| `USERNAME_CONCURRENCY` | `10` | Max number of simultaneous requests in username search |
+| `USERNAME_CONCURRENCY` | `25` | Max number of simultaneous requests in username search |
 | `MAX_UPLOAD_MB` | `10` | Max upload size for the metadata tool |
 | `IPINFO_TOKEN` | *(empty)* | Optional: use ipinfo.io (HTTPS) instead of ip-api.com |
 | `CORS_ORIGINS` | `http://localhost:5173` | Frontends allowed to call the API |
@@ -133,6 +133,24 @@ Every site is listed in `backend/data/sites.json` with a URL pattern and a detec
   In that text, `{}` is replaced by the username. Instagram and Threads, for example, always return HTTP 200, but
   only an existing profile has `(@name)` in the page title.
 - `redirect`: non-existing profiles are redirected to a recognisable URL.
+- `no_redirect`: the page is requested without following redirects; a real profile answers directly (2xx),
+  a non-existing one redirects elsewhere.
+
+Optional fields: `regex` (usernames the site allows; other names are skipped without a request), `headers`,
+`not_found_codes`, and `claimed` / `unclaimed` (a username that exists / doesn't exist, used for validation).
+
+**Importing from Sherlock and Maigret.** About 105 sites were added and tested by hand. The rest comes from the
+open-source site lists of [Sherlock](https://github.com/sherlock-project/sherlock) and
+[Maigret](https://github.com/soxoj/maigret) (both MIT, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+`backend/scripts/import_sites.py` downloads both lists, converts them to this format and **validates every site
+with two real requests**: a username that is known to exist must give "found", a made-up one must give "not found".
+Of 660 candidates, 366 passed; the rest gave false positives, were blocked or were broken. NSFW, dating and gambling
+sites, disabled sites and thousands of small forum engines are skipped. Refresh the list any time with:
+
+```bash
+cd backend
+.venv\Scripts\python scripts\import_sites.py
+```
 
 Where possible, a public API (`probe`) is used instead of the HTML page, because it is more reliable.
 Extra `headers` can be set per site (e.g. a cookie to skip the YouTube consent page). By default every request uses

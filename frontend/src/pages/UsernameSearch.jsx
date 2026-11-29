@@ -18,6 +18,8 @@ export default function UsernameSearch({ tool }) {
   const [running, setRunning] = useState(false)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
+  const [category, setCategory] = useState('all')
+  const [siteFilter, setSiteFilter] = useState('')
   const sourceRef = useRef(null)
 
   // Close the stream cleanly when leaving the page
@@ -59,12 +61,23 @@ export default function UsernameSearch({ tool }) {
     }
   }
 
-  const counts = { all: results.length, found: 0, not_found: 0, error: 0 }
-  results.forEach((r) => counts[r.status]++)
+  // Category + site-name filters apply first, the status tabs count what's left
+  const needle = siteFilter.trim().toLowerCase()
+  const inScope = results.filter(
+    (r) => (category === 'all' || r.category === category) && (!needle || r.site.toLowerCase().includes(needle)),
+  )
+  const counts = { all: inScope.length, found: 0, not_found: 0, error: 0 }
+  inScope.forEach((r) => counts[r.status]++)
+
+  // Categories with "found / total" for the dropdown
+  const categories = [...new Set(results.map((r) => r.category))].sort().map((c) => {
+    const inCat = results.filter((r) => r.category === c)
+    return { id: c, found: inCat.filter((r) => r.status === 'found').length, total: inCat.length }
+  })
 
   // Found profiles on top, then alphabetical
   const order = { found: 0, error: 1, not_found: 2 }
-  const shown = results
+  const shown = inScope
     .filter((r) => filter === 'all' || r.status === filter)
     .sort((a, b) => order[a.status] - order[b.status] || a.site.localeCompare(b.site))
 
@@ -95,6 +108,28 @@ export default function UsernameSearch({ tool }) {
             <div className="h-1.5 overflow-hidden rounded bg-zinc-800">
               <div className="h-full bg-emerald-500 transition-all" style={{ width: `${progress}%` }} />
             </div>
+          </div>
+
+          {/* Category + site filters */}
+          <div className="mb-3 flex flex-wrap gap-2">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 font-mono text-xs text-zinc-300"
+            >
+              <option value="all">all categories</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.id} ({c.found}/{c.total} found)
+                </option>
+              ))}
+            </select>
+            <input
+              value={siteFilter}
+              onChange={(e) => setSiteFilter(e.target.value)}
+              placeholder="filter sites..."
+              className="min-w-48 flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 font-mono text-xs text-zinc-200 placeholder-zinc-600 outline-none focus:border-emerald-500"
+            />
           </div>
 
           {/* Filter tabs with counts + export */}
