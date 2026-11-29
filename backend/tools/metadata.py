@@ -1,12 +1,16 @@
-# Metadata extractor (inspired by exiftool): read metadata from images, PDF and docx,
-# and create a "clean" copy without metadata.
+# Metadata extractor (inspired by exiftool): read metadata from images (incl. iPhone HEIC),
+# videos (MP4/MOV), PDF and docx, find GPS locations, and create a "clean" copy without metadata.
+import asyncio
 import io
 import logging
 import re
+import time
 import zipfile
 import xml.etree.ElementTree as ET  # Python 3.12 + expat >= 2.6 protects against "billion laughs"
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pillow_heif
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from PIL import ExifTags, Image, ImageOps, UnidentifiedImageError
@@ -15,33 +19,59 @@ from pypdf.errors import PdfReadError
 
 import config
 import history
+import net
 
 router = APIRouter()
 logging.getLogger("pypdf").setLevel(logging.ERROR)  # keep the terminal clean on broken PDFs
+pillow_heif.register_heif_opener()  # lets Pillow open HEIC/HEIF (default photo format on iPhones)
 
 MAX_BYTES = config.MAX_UPLOAD_MB * 1024 * 1024
+MAX_VIDEO_BYTES = config.MAX_VIDEO_MB * 1024 * 1024
 Image.MAX_IMAGE_PIXELS = 50_000_000  # protection against "decompression bombs"
 
-# Allowed extensions -> file kind, and the "magic bytes" the file must start with
-ALLOWED = {".jpg": "image", ".jpeg": "image", ".png": "image", ".webp": "image", ".pdf": "pdf", ".docx": "docx"}
-MAGIC = {"image": (b"\xff\xd8\xff", b"\x89PNG", b"RIFF"), "pdf": (b"%PDF",), "docx": (b"PK\x03\x04",)}
+# Allowed extensions -> file kind
+ALLOWED = {
+    ".jpg": "image", ".jpeg": "image", ".png": "image", ".webp": "image", ".heic": "image", ".heif": "image",
+    ".mp4": "video", ".mov": "video", ".m4v": "video",
+    ".pdf": "pdf", ".docx": "docx",
+}
 MIME = {"image": "application/octet-stream", "pdf": "application/pdf",
         "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
 
 
-async def read_upload(request: Request, file: UploadFile) -> tuple[str, bytes]:
-    # Check size, extension and content before parsing anything
-    if int(request.headers.get("content-length", 0)) > MAX_BYTES + 1024 * 64:
-        raise HTTPException(413, f"File is too large (max {config.MAX_UPLOAD_MB} MB).")
-    kind = ALLOWED.get(Path(file.filename or "").suffix.lower())
+def magic_ok(ext: str, data: bytes) -> bool:
+    # The file must really be what its extension says ("magic bytes" at the start)
+    if ext in (".jpg", ".jpeg"):
+        return data.startswith(b"\xff\xd8\xff")
+    if ext == ".png":
+        return data.startswith(b"\x89PNG")
+    if ext == ".webp":
+        return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    if ext in (".heic", ".heif", ".mp4", ".mov", ".m4v"):
+        return data[4:8] in (b"ftyp", b"wide", b"moov")  # ISO base media file (MP4/MOV/HEIC family)
+    if ext == ".pdf":
+        return data.startswith(b"%PDF")
+    if ext == ".docx":
+        return data.startswith(b"PK\x03\x04")
+    return False
+
+
+async def read_upload(request: Request, file: UploadFile) -> tuple[str, str, bytes]:
+    # Check extension, size and content before parsing anything
+    ext = Path(file.filename or "").suffix.lower()
+    kind = ALLOWED.get(ext)
     if not kind:
-        raise HTTPException(415, "File type not supported. Allowed: jpg, png, webp, pdf, docx.")
-    data = await file.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise HTTPException(413, f"File is too large (max {config.MAX_UPLOAD_MB} MB).")
-    if not data.startswith(MAGIC[kind]):
+        raise HTTPException(415, "File type not supported. Allowed: jpg, png, webp, heic, mp4, mov, pdf, docx.")
+    limit = MAX_VIDEO_BYTES if kind == "video" else MAX_BYTES
+    too_big = f"File is too large (max {limit // (1024 * 1024)} MB)."
+    if int(request.headers.get("content-length", 0)) > limit + 1024 * 64:
+        raise HTTPException(413, too_big)
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, too_big)
+    if not magic_ok(ext, data):
         raise HTTPException(415, "The file content does not match its extension.")
-    return kind, data
+    return ext, kind, data
 
 
 def clean_value(v):
@@ -58,13 +88,113 @@ def clean_value(v):
     return v
 
 
+def valid_coords(lat, lon) -> bool:
+    # (0, 0) is "Null Island": almost always a broken GPS fix, not a real location
+    return lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180 and (lat, lon) != (0, 0)
+
+
+# ---------- GPS ----------
+
 def to_degrees(dms, ref) -> float | None:
-    # GPS is stored as (degrees, minutes, seconds); convert to decimal degrees
+    # EXIF stores GPS as (degrees, minutes, seconds); convert to decimal degrees
     try:
         deg = float(dms[0]) + float(dms[1]) / 60 + float(dms[2]) / 3600
     except (TypeError, ValueError, IndexError, ZeroDivisionError):
         return None
     return round(-deg if ref in ("S", "W") else deg, 6)
+
+
+def num(v) -> float | None:
+    try:
+        return round(float(v), 2)
+    except (TypeError, ValueError, ZeroDivisionError):
+        return None
+
+
+def gps_from_exif(g: dict) -> dict | None:
+    if "GPSLatitude" not in g or "GPSLongitude" not in g:
+        return None
+    lat = to_degrees(g["GPSLatitude"], g.get("GPSLatitudeRef"))
+    lon = to_degrees(g["GPSLongitude"], g.get("GPSLongitudeRef"))
+    if not valid_coords(lat, lon):
+        return None
+    gps = {"lat": lat, "lon": lon, "source": "EXIF"}
+    alt = num(g.get("GPSAltitude"))
+    if alt is not None:
+        gps["altitude (m)"] = -alt if g.get("GPSAltitudeRef") in (1, b"\x01") else alt
+    if g.get("GPSDateStamp") and g.get("GPSTimeStamp"):
+        try:
+            h, m, s = (float(x) for x in g["GPSTimeStamp"])
+            gps["gps time (UTC)"] = f"{str(g['GPSDateStamp']).replace(':', '-')} {int(h):02}:{int(m):02}:{int(s):02}"
+        except (TypeError, ValueError, ZeroDivisionError):
+            pass
+    direction = num(g.get("GPSImgDirection"))
+    if direction is not None:
+        gps["camera direction (°)"] = direction
+    speed = num(g.get("GPSSpeed"))
+    if speed is not None:
+        gps["speed"] = f"{speed} {({'K': 'km/h', 'M': 'mph', 'N': 'knots'}).get(g.get('GPSSpeedRef'), '')}".strip()
+    return gps
+
+
+def xmp_coord(value: str) -> float | None:
+    # XMP writes GPS as "50,52.788N" (degrees,minutes) or "50,52,47.28N" (degrees,minutes,seconds)
+    m = re.fullmatch(r"\s*(\d+),(\d+(?:\.\d+)?)(?:,(\d+(?:\.\d+)?))?([NSEW])\s*", value)
+    if not m:
+        return None
+    deg = float(m[1]) + float(m[2]) / 60 + float(m[3] or 0) / 3600
+    return round(-deg if m[4] in "SW" else deg, 6)
+
+
+def gps_from_xmp(xmp: bytes | str | None) -> dict | None:
+    if not xmp:
+        return None
+    text = xmp.decode("utf-8", "ignore") if isinstance(xmp, bytes) else xmp
+    found = {}
+    for tag in ("GPSLatitude", "GPSLongitude"):
+        # Both attribute style (exif:GPSLatitude="...") and element style (<exif:GPSLatitude>...</...>)
+        m = re.search(rf'exif:{tag}="([^"]+)"', text) or re.search(rf"<exif:{tag}>([^<]+)</exif:{tag}>", text)
+        if m:
+            found[tag] = xmp_coord(m[1])
+    lat, lon = found.get("GPSLatitude"), found.get("GPSLongitude")
+    return {"lat": lat, "lon": lon, "source": "XMP"} if valid_coords(lat, lon) else None
+
+
+# ISO 6709 location string used in videos, e.g. "+50.8798+004.7005+012.000/"
+ISO6709 = re.compile(rb"([+-]\d{1,2}\.\d{2,})([+-]\d{1,3}\.\d{2,})([+-]\d+(?:\.\d+)?)?(?:CRS[^/]{0,40})?/")
+
+
+def gps_from_iso6709(blob: bytes) -> dict | None:
+    m = ISO6709.search(blob)
+    if not m:
+        return None
+    lat, lon = round(float(m[1]), 6), round(float(m[2]), 6)
+    if not valid_coords(lat, lon):
+        return None
+    gps = {"lat": lat, "lon": lon, "source": "video (ISO 6709)"}
+    if m[3]:
+        gps["altitude (m)"] = round(float(m[3]), 1)
+    return gps
+
+
+# Reverse geocoding: coordinates -> address via OpenStreetMap Nominatim (free, max 1 request/second)
+_nominatim_lock = asyncio.Lock()
+_nominatim_last = 0.0
+
+
+async def address(lat: float, lon: float) -> str | None:
+    global _nominatim_last
+    async with _nominatim_lock:
+        wait = 1.0 - (time.monotonic() - _nominatim_last)
+        if wait > 0:
+            await asyncio.sleep(wait)  # respect Nominatim's usage policy
+        _nominatim_last = time.monotonic()
+        try:
+            d = await net.get_json("https://nominatim.openstreetmap.org/reverse",
+                                   params={"format": "jsonv2", "lat": lat, "lon": lon, "zoom": 18, "accept-language": "en"})
+        except HTTPException:
+            return None
+    return d.get("display_name")
 
 
 # ---------- extraction ----------
@@ -83,24 +213,62 @@ def image_metadata(data: bytes) -> tuple[dict, dict | None]:
     if details:
         sections["EXIF details"] = details
     if gps_raw:
-        sections["GPS"] = {k: clean_value(v) for k, v in gps_raw.items()}
+        sections["GPS (raw)"] = {k: clean_value(v) for k, v in gps_raw.items()}
 
     # Other embedded info (PNG text, DPI, ICC colour profile...)
+    xmp = img.info.get("xmp")
     other = {k: clean_value(v) for k, v in img.info.items() if k not in ("exif", "icc_profile", "xmp")}
     if "icc_profile" in img.info:
         other["icc_profile"] = f"<{len(img.info['icc_profile'])} bytes>"
-    if "xmp" in img.info:
-        other["xmp"] = f"<{len(img.info['xmp'])} bytes>"
+    if xmp:
+        other["xmp"] = f"<{len(xmp)} bytes>"
     if other:
         sections["Other"] = other
 
-    gps = None
-    if "GPSLatitude" in gps_raw and "GPSLongitude" in gps_raw:
-        lat = to_degrees(gps_raw["GPSLatitude"], gps_raw.get("GPSLatitudeRef"))
-        lon = to_degrees(gps_raw["GPSLongitude"], gps_raw.get("GPSLongitudeRef"))
-        if lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180:
-            gps = {"lat": lat, "lon": lon}
-    return sections, gps
+    # GPS from EXIF first, XMP as fallback
+    return sections, gps_from_exif(gps_raw) or gps_from_xmp(xmp)
+
+
+def mp4_boxes(data: bytes, start: int = 0, end: int | None = None):
+    # Walk the boxes ("atoms") of an MP4/MOV file: [size][type][content]...
+    pos, end = start, len(data) if end is None else end
+    while pos + 8 <= end:
+        size = int.from_bytes(data[pos:pos + 4], "big")
+        kind = data[pos + 4:pos + 8].decode("latin-1")
+        header = 8
+        if size == 1:  # 64-bit size
+            size = int.from_bytes(data[pos + 8:pos + 16], "big")
+            header = 16
+        elif size == 0:  # box runs until the end of the file
+            size = end - pos
+        if size < header:
+            return
+        yield kind, pos + header, min(pos + size, end)
+        pos += size
+
+
+def video_metadata(data: bytes) -> tuple[dict, dict | None]:
+    info = {"container": data[8:12].decode("latin-1").strip() or None, "size (MB)": round(len(data) / 1048576, 1)}
+    moov = next(((s, e) for kind, s, e in mp4_boxes(data) if kind == "moov"), None)
+    if not moov:
+        return {"Video": {**info, "note": "No 'moov' box found: metadata not readable."}}, None
+
+    # mvhd = movie header: creation date and duration
+    mvhd = next(((s, e) for kind, s, e in mp4_boxes(data, *moov) if kind == "mvhd"), None)
+    if mvhd:
+        b = data[mvhd[0]:mvhd[1]]
+        v1 = b[0] == 1
+        created = int.from_bytes(b[4:12] if v1 else b[4:8], "big")
+        scale = int.from_bytes(b[20:24] if v1 else b[12:16], "big")
+        duration = int.from_bytes(b[24:32] if v1 else b[16:20], "big")
+        if created:  # seconds since 1904-01-01 (QuickTime epoch), in UTC
+            info["recorded (UTC)"] = (datetime(1904, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=created)).strftime("%Y-%m-%d %H:%M:%S")
+        if scale:
+            info["duration (s)"] = round(duration / scale, 1)
+
+    # Android (©xyz box) and iPhone (com.apple.quicktime.location.ISO6709) both store the
+    # location as an ISO 6709 text string somewhere inside the moov box
+    return {"Video": info}, gps_from_iso6709(data[moov[0]:moov[1]])
 
 
 def pdf_metadata(data: bytes) -> dict:
@@ -158,18 +326,20 @@ def open_docx(data: bytes) -> zipfile.ZipFile:
 
 # ---------- stripping ----------
 
-def clean_image(data: bytes) -> bytes:
+def clean_image(data: bytes) -> tuple[bytes, str]:
+    # Returns (clean bytes, file extension)
     img = Image.open(io.BytesIO(data))
     fmt = img.format
     # Apply the orientation first, otherwise the photo may be rotated once EXIF is gone
     img = ImageOps.exif_transpose(img)
     out = io.BytesIO()
-    # Pillow only writes metadata when you pass it explicitly -> so nothing is written
-    if fmt == "JPEG":
+    # Pillow only writes metadata when you pass it explicitly -> so nothing is written.
+    # HEIC is saved as JPEG: widely supported and guaranteed metadata-free.
+    if fmt in ("JPEG", "HEIF"):
         img.convert("RGB" if img.mode not in ("RGB", "L") else img.mode).save(out, "JPEG", quality=95)
-    else:
-        img.save(out, fmt)
-    return out.getvalue()
+        return out.getvalue(), ".jpg"
+    img.save(out, fmt)
+    return out.getvalue(), "." + fmt.lower()
 
 
 def clean_pdf(data: bytes) -> bytes:
@@ -221,32 +391,45 @@ def safe_name(name: str) -> str:
 
 @router.post("/metadata")
 async def extract(request: Request, file: UploadFile = File(...)):
-    kind, data = await read_upload(request, file)
+    ext, kind, data = await read_upload(request, file)
+    gps = None
     try:
         if kind == "image":
             sections, gps = image_metadata(data)
+        elif kind == "video":
+            sections, gps = video_metadata(data)
+        elif kind == "pdf":
+            sections = pdf_metadata(data)
         else:
-            sections, gps = (pdf_metadata(data) if kind == "pdf" else docx_metadata(data)), None
+            sections = docx_metadata(data)
     except HTTPException:
         raise
     except Image.DecompressionBombError:
         raise HTTPException(400, "Image is too large (too many pixels).")
     except (UnidentifiedImageError, PdfReadError, ET.ParseError, zipfile.BadZipFile, OSError, ValueError):
         raise HTTPException(400, "File could not be read (corrupt or invalid).")
+
+    if gps:
+        gps["address"] = await address(gps["lat"], gps["lon"])
     history.add("metadata", safe_name(file.filename), f"{kind}, {len(sections)} sections" + (", GPS found" if gps else ""))
     return {"filename": safe_name(file.filename), "kind": kind, "size": len(data), "sections": sections, "gps": gps}
 
 
 @router.post("/metadata/clean")
 async def clean(request: Request, file: UploadFile = File(...)):
-    kind, data = await read_upload(request, file)
+    ext, kind, data = await read_upload(request, file)
+    if kind == "video":
+        raise HTTPException(400, "Cleaning videos is not supported. Tip: re-export the video or turn off location in the camera app.")
     try:
-        cleaned = {"image": clean_image, "pdf": clean_pdf, "docx": clean_docx}[kind](data)
+        if kind == "image":
+            cleaned, ext = clean_image(data)
+        else:
+            cleaned = clean_pdf(data) if kind == "pdf" else clean_docx(data)
     except HTTPException:
         raise
     except Image.DecompressionBombError:
         raise HTTPException(400, "Image is too large (too many pixels).")
     except (UnidentifiedImageError, PdfReadError, zipfile.BadZipFile, OSError, ValueError):
         raise HTTPException(400, "File could not be cleaned (corrupt or invalid).")
-    filename = "clean_" + safe_name(file.filename)
+    filename = "clean_" + Path(safe_name(file.filename)).stem + ext
     return Response(cleaned, media_type=MIME[kind], headers={"Content-Disposition": f'attachment; filename="{filename}"'})

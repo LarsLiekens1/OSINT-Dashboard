@@ -26,7 +26,7 @@ I wrote all the tools myself, inspired by well-known tools such as Sherlock and 
 | Tool | What it does | Source (free) |
 |---|---|---|
 | **Username search** | Searches a username on 470 validated sites (incl. Instagram, TikTok, X, YouTube, Twitch, Threads, Pinterest, Mastodon, GitHub), with live results via SSE | The sites themselves; list partly imported from Sherlock & Maigret |
-| **Metadata extractor** | EXIF/GPS from photos, metadata from PDF and docx, plus downloading a cleaned version | Local (Pillow, pypdf) |
+| **Metadata extractor** | Metadata and GPS location (with address and map) from photos incl. iPhone HEIC, videos (MP4/MOV), PDF and docx, plus downloading a cleaned version | Local (Pillow, pillow-heif, pypdf) + OpenStreetMap for the address |
 | **Domain recon** | WHOIS, DNS records (A, AAAA, MX, TXT, NS, CNAME, SOA), subdomains, website security headers, robots.txt and security.txt | RDAP / WHOIS, DNS, crt.sh, the website |
 | **IP lookup** | Geolocation, ASN/ISP, proxy and hosting detection, reverse DNS, map | ip-api.com (or ipinfo.io with a token) |
 | **Email check** | Format, MX records, disposable domain, free provider, role address | DNS + local list |
@@ -117,7 +117,8 @@ View the logs with `docker compose logs -f backend`.
 | `BROWSER_USER_AGENT` | Chrome on Windows | Only used for sites marked `"browser": true` |
 | `HTTP_TIMEOUT` | `10` | Timeout per request (seconds) |
 | `USERNAME_CONCURRENCY` | `25` | Max number of simultaneous requests in username search |
-| `MAX_UPLOAD_MB` | `10` | Max upload size for the metadata tool |
+| `MAX_UPLOAD_MB` | `10` | Max upload size for photos and documents in the metadata tool |
+| `MAX_VIDEO_MB` | `100` | Max upload size for videos in the metadata tool |
 | `IPINFO_TOKEN` | *(empty)* | Optional: use ipinfo.io (HTTPS) instead of ip-api.com |
 | `CORS_ORIGINS` | `http://localhost:5173` | Frontends allowed to call the API |
 
@@ -170,15 +171,31 @@ per client, so the sites don't get spammed.
 ### Metadata extractor
 ![Metadata](docs/screenshots/metadata.png)
 
-- **Images** (jpg/png/webp): EXIF (camera, software, date), GPS converted to decimal degrees with a
-  Leaflet/OpenStreetMap map, PNG text fields and ICC/XMP.
+- **Images** (jpg/png/webp and **HEIC**, the default iPhone format, via `pillow-heif`): EXIF (camera, software,
+  date), PNG text fields and ICC/XMP.
+- **Videos** (MP4/MOV from Android and iPhone): the file is read box by box ("atoms"); the `mvhd` box gives the
+  recording date and duration.
 - **PDF:** Document Info (author, producer, dates) and XMP.
 - **docx:** a docx is a zip file; the metadata lives in `docProps/core.xml`, `app.xml` and `custom.xml`.
-- **Clean version:** the image is re-saved without metadata (orientation is preserved), the PDF is rewritten without
-  info/XMP, and the property files inside the docx are emptied.
 
-**Security:** the tool checks the size (max 10 MB), the extension and the *magic bytes* (the content must match the
-extension). There is a pixel limit against decompression bombs and a size check on zip entries.
+**GPS location.** The tool looks in three places:
+1. **EXIF GPS** (photos): degrees/minutes/seconds are converted to decimal degrees, plus altitude, GPS time,
+   camera direction and speed when present.
+2. **XMP** (fallback for photos that store GPS there, e.g. `exif:GPSLatitude="50,52.788N"`).
+3. **ISO 6709** in videos: Android writes it in a `©xyz` box, iPhones in `com.apple.quicktime.location.ISO6709`,
+   both as text such as `+50.8798+004.7005/`.
+
+The coordinates are shown on a Leaflet/OpenStreetMap map, with links to Google Maps and Street View, and converted to
+an **address** with OpenStreetMap's free Nominatim service (max 1 request per second, as its usage policy asks).
+`0,0` ("Null Island") is ignored, because that's a broken GPS fix, not a real place. When there is no GPS, the page
+explains the usual reasons: location turned off, or the file went through WhatsApp/Instagram/Facebook/..., which strip
+metadata on upload.
+
+**Clean version:** the image is re-saved without metadata (orientation is preserved; HEIC becomes JPEG), the PDF is
+rewritten without info/XMP, and the property files inside the docx are emptied. Videos can be analysed but not cleaned.
+
+**Security:** the tool checks the size (max 10 MB, videos 100 MB), the extension and the *magic bytes* (the content
+must match the extension). There is a pixel limit against decompression bombs and a size check on zip entries.
 
 ### Domain recon
 ![Domain recon](docs/screenshots/domain.png)
