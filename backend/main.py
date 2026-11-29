@@ -28,13 +28,17 @@ async def log_requests(request: Request, call_next):
 
 
 # Elke tool is een module met een eigen router; alles komt onder /api
-from tools import domain, ip, metadata, username  # noqa: E402
+from tools import domain, email_check, ip, metadata, password, phone, username, wayback  # noqa: E402
 
 MODULES = {
     "username": username,
     "metadata": metadata,
     "domain": domain,
     "ip": ip,
+    "email": email_check,
+    "password": password,
+    "phone": phone,
+    "wayback": wayback,
 }
 for name, module in MODULES.items():
     app.include_router(module.router, prefix="/api", tags=[name])
