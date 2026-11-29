@@ -21,6 +21,11 @@ import PhoneInfo from './pages/PhoneInfo.jsx'
 import Wayback from './pages/Wayback.jsx'
 import Dorks from './pages/Dorks.jsx'
 import Board from './pages/Board.jsx'
+import EmailHeaders from './pages/EmailHeaders.jsx'
+import Unshorten from './pages/Unshorten.jsx'
+import TlsInspect from './pages/TlsInspect.jsx'
+import MacLookup from './pages/MacLookup.jsx'
+import GeoHelper from './pages/GeoHelper.jsx'
 import CryptoLookup from './pages/CryptoLookup.jsx'
 import { TOOLS } from './tools.js'
 
@@ -45,6 +50,11 @@ const PAGES = {
   dorks: Dorks,
   crypto: CryptoLookup,
   board: Board,
+  headers: EmailHeaders,
+  unshorten: Unshorten,
+  tls: TlsInspect,
+  mac: MacLookup,
+  geo: GeoHelper,
 }
 
 export default function App() {
