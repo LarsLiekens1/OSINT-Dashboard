@@ -19,6 +19,7 @@ import PasswordCheck from './pages/PasswordCheck.jsx'
 import PhoneInfo from './pages/PhoneInfo.jsx'
 import Wayback from './pages/Wayback.jsx'
 import Dorks from './pages/Dorks.jsx'
+import Board from './pages/Board.jsx'
 import CryptoLookup from './pages/CryptoLookup.jsx'
 import { TOOLS } from './tools.js'
 
@@ -41,6 +42,7 @@ const PAGES = {
   wayback: Wayback,
   dorks: Dorks,
   crypto: CryptoLookup,
+  board: Board,
 }
 
 export default function App() {

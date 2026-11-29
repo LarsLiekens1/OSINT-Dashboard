@@ -77,6 +77,9 @@ for name, module in MODULES.items():
     app.include_router(module.router, prefix="/api", tags=[name])
 app.include_router(history.router, prefix="/api", tags=["history"])
 
+from tools import board  # noqa: E402  (its own app-like router, not a single-endpoint tool)
+app.include_router(board.router, prefix="/api", tags=["board"])
+
 # Names of the loaded tools (for the banner and /api/health)
 TOOLS: list[str] = list(MODULES)
 

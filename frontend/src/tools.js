@@ -1,8 +1,10 @@
 // One central list of all tools: used by the sidebar, the home page and the routes.
 // "group" decides under which heading a tool appears.
-export const GROUPS = ['People & accounts', 'Infrastructure', 'Files & images', 'Search & money']
+export const GROUPS = ['Casework', 'People & accounts', 'Infrastructure', 'Files & images', 'Search & money']
 
 export const TOOLS = [
+  // Casework
+  { id: 'board', group: 'Casework', name: 'Investigation board', badge: 'BRD', desc: 'A detective corkboard: pin people, accounts, photos and notes, connect them with strings. Saves automatically.' },
   // People & accounts
   { id: 'username', group: 'People & accounts', name: 'Username search', badge: '@', desc: 'Search a username on 470 validated sites, or generate username variants from a real name (live).' },
   { id: 'github', group: 'People & accounts', name: 'GitHub OSINT', badge: 'GH', desc: 'Profile, emails from commits, real timezone from git and activity pattern of a GitHub user.' },
