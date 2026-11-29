@@ -7,6 +7,7 @@ import UsernameSearch from './pages/UsernameSearch.jsx'
 import Metadata from './pages/Metadata.jsx'
 import DomainRecon from './pages/DomainRecon.jsx'
 import IpLookup from './pages/IpLookup.jsx'
+import AsnLookup from './pages/AsnLookup.jsx'
 import EmailCheck from './pages/EmailCheck.jsx'
 import EmailBreach from './pages/EmailBreach.jsx'
 import PasswordCheck from './pages/PasswordCheck.jsx'
@@ -21,6 +22,7 @@ const PAGES = {
   metadata: Metadata,
   domain: DomainRecon,
   ip: IpLookup,
+  asn: AsnLookup,
   email: EmailCheck,
   breach: EmailBreach,
   password: PasswordCheck,
