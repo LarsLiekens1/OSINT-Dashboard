@@ -7,6 +7,7 @@ import UsernameSearch from './pages/UsernameSearch.jsx'
 import Metadata from './pages/Metadata.jsx'
 import GithubOsint from './pages/GithubOsint.jsx'
 import ReverseImage from './pages/ReverseImage.jsx'
+import PfpCheck from './pages/PfpCheck.jsx'
 import DomainRecon from './pages/DomainRecon.jsx'
 import IpLookup from './pages/IpLookup.jsx'
 import AsnLookup from './pages/AsnLookup.jsx'
@@ -29,6 +30,7 @@ const PAGES = {
   metadata: Metadata,
   github: GithubOsint,
   'reverse-image': ReverseImage,
+  pfp: PfpCheck,
   domain: DomainRecon,
   ip: IpLookup,
   asn: AsnLookup,

@@ -9,7 +9,7 @@
  \____/|_____/|_____|_| \_|  |_|   D A S H B O A R D
 ```
 
-A self-built **OSINT dashboard**: one web application with eighteen OSINT tools, each on its own page, grouped in
+A self-built **OSINT dashboard**: one web application with nineteen OSINT tools, each on its own page, grouped in
 *Casework*, *People & accounts*, *Infrastructure*, *Files & images* and *Search & money*.
 I wrote all the tools myself, inspired by well-known tools such as Sherlock and exiftool.
 
@@ -46,6 +46,7 @@ I wrote all the tools myself, inspired by well-known tools such as Sherlock and 
 | ***Files & images*** | | |
 | **Metadata extractor** | Metadata and GPS location (with address and map) from photos incl. iPhone HEIC, videos (MP4/MOV), PDF and docx, plus downloading a cleaned version | Local (Pillow, pillow-heif, pypdf) + OpenStreetMap |
 | **Reverse image** | Upload a photo or paste a URL to find where it appears online, plus GPS/camera clues from the file (no face search) | Google Lens, Bing, Yandex, TinEye, SauceNAO |
+| **PFP cross-check** | Which platforms use the same profile picture as a username? Matches a photo against public avatars with a perceptual hash | GitHub, GitLab, Bluesky, Mastodon, Chess.com, Scratch |
 | ***Search & money*** | | |
 | **Dork generator** | Ready-made Google/Bing/DuckDuckGo queries for a domain, email, name or phone number | None (only builds links) |
 | **Crypto address** | Balance, value in EUR/USD and transactions of a Bitcoin or Ethereum address | mempool.space, Blockscout, CoinGecko |
@@ -95,7 +96,7 @@ python -m venv .venv
   +---------------------------------------+
   |  API      http://127.0.0.1:8000/api   |
   |  Docs     http://127.0.0.1:8000/docs  |
-  |  Tools    17 loaded (+ board)          |
+  |  Tools    18 loaded (+ board)          |
   +---------------------------------------+
 
   TIME      METHOD  STATUS    TOOK  PATH
@@ -387,6 +388,20 @@ location and camera/EXIF clues** out of the file with the metadata tool. TinEye 
 source); Yandex is usually strongest for faces and places. **Face search engines such as PimEyes are deliberately
 left out**: finding every photo of a person's face is a stalking tool, not OSINT practice.
 
+### PFP cross-check
+![PFP cross-check](docs/screenshots/pfp.png)
+
+Answers "which platforms use this same profile picture?". You give a username and (optionally) a reference photo -
+for example an Instagram profile picture you saved. The tool fetches the **public avatar** for that username on
+GitHub, GitLab, Bluesky, Mastodon, Chess.com and Scratch, and compares each one to the reference with a **perceptual
+hash** (dHash): a 64-bit fingerprint that survives resizing and recompression, so the *same* picture matches even at
+a different size. A difference of 0-8 bits is "same picture", 9-16 "similar", more is "different". Without a reference
+photo it instead groups the platforms that share the same avatar with each other.
+
+Same avatar + same username on another platform is strong evidence it is the same person. It matches the **exact
+image, not the face**, so it is reverse-image matching, not face recognition. Instagram, TikTok and Facebook hide
+their avatars behind a login, so they can't be fetched - you bring the picture in yourself.
+
 ### Crypto address
 ![Crypto address](docs/screenshots/crypto.png)
 
@@ -444,6 +459,7 @@ OSINT-Dashboard/
 | GET | `/api/accounts?email=` | Services an email is registered on |
 | GET | `/api/asn?query=` | ASN, IP ranges and upstreams |
 | GET | `/api/reverse-image?url=` | Reverse image search links |
+| POST | `/api/pfp` | Profile-picture cross-check (multipart) |
 | GET | `/api/crypto?address=` | Bitcoin / Ethereum address |
 | GET | `/api/discord?query=` | Discord ID, invite or server widget |
 | GET | `/api/breach-demo?reveal=` | Fictional breach sample data |
