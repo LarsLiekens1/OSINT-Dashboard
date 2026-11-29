@@ -6,6 +6,7 @@ import dns.reversename
 from fastapi import APIRouter, HTTPException, Query
 
 import config
+import history
 import net
 import validate
 
@@ -68,6 +69,8 @@ async def ip_lookup(ip: str = Query(..., max_length=260)):
     if not addr.is_global:
         # Privé (192.168.x.x), loopback, ... hebben geen publieke locatie
         result["opmerking"] = "Privé of gereserveerd adres: geen geolocatie mogelijk."
+        history.add("ip", query, "privé/gereserveerd adres")
         return result
-    result["geo"] = await geolocate(str(addr))
+    geo = result["geo"] = await geolocate(str(addr))
+    history.add("ip", query, f"{geo.get('stad')}, {geo.get('land')} - {geo.get('isp')}")
     return result

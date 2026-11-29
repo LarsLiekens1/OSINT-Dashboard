@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PageHeader, ErrorBox, Card, KeyValue, Button, Spinner } from '../components/ui.jsx'
 import MapView from '../components/MapView.jsx'
+import ExportButtons from '../components/ExportButtons.jsx'
 import { api, errorText } from '../api.js'
 
 const ACCEPT = '.jpg,.jpeg,.png,.webp,.pdf,.docx'
@@ -85,9 +86,12 @@ export default function Metadata({ tool }) {
             <p className="font-mono text-xs text-zinc-500">
               {result.filename} - {(result.size / 1024).toFixed(1)} KB - {result.kind}
             </p>
-            <Button variant="ghost" onClick={downloadClean}>
-              Download schone versie
-            </Button>
+            <div className="flex items-center gap-3">
+              <ExportButtons data={result} name="metadata" />
+              <Button variant="ghost" onClick={downloadClean}>
+                Download schone versie
+              </Button>
+            </div>
           </div>
 
           {result.gps && (

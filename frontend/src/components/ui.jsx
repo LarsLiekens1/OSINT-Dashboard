@@ -1,4 +1,11 @@
 // Herbruikbare UI-bouwstenen zodat alle tool-pagina's dezelfde stijl hebben.
+import { useSearchParams } from 'react-router-dom'
+
+// Zoekterm uit de URL (?q=...), bv. als je vanuit de geschiedenis komt
+export function useInitialQuery() {
+  const [params] = useSearchParams()
+  return params.get('q') || ''
+}
 
 export function PageHeader({ badge, title, desc }) {
   return (

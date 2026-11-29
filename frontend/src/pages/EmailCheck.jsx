@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { PageHeader, SearchForm, ErrorBox, Card, KeyValue, Spinner, Pill } from '../components/ui.jsx'
+import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, KeyValue, Spinner, Pill } from '../components/ui.jsx'
 import { api } from '../api.js'
+import ExportButtons from '../components/ExportButtons.jsx'
 
 export default function EmailCheck({ tool }) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(useInitialQuery())
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -32,7 +33,10 @@ export default function EmailCheck({ tool }) {
       {loading && <Spinner />}
       {result && (
         <div className="space-y-4">
-          <Pill tone={tone}>{result.conclusie}</Pill>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Pill tone={tone}>{result.conclusie}</Pill>
+            <ExportButtons data={result} name="email" />
+          </div>
           <Card title="Resultaat">
             <KeyValue data={Object.fromEntries(Object.entries(result).filter(([k]) => k !== 'conclusie'))} />
           </Card>

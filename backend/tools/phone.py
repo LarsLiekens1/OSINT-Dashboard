@@ -7,6 +7,8 @@ from fastapi import APIRouter, HTTPException, Query
 from phonenumbers import carrier, geocoder, timezone
 from phonenumbers import PhoneNumberType as T
 
+import history
+
 router = APIRouter()
 
 PHONE_RE = re.compile(r"^[0-9+()\-.\s/]{3,30}$")
@@ -33,10 +35,13 @@ def phone_info(number: str = Query(..., max_length=30), region: str = Query("BE"
         raise HTTPException(400, "Dit is geen herkenbaar telefoonnummer.")
 
     fmt = phonenumbers.PhoneNumberFormat
+    valid = phonenumbers.is_valid_number(num)
+    kind = TYPES.get(phonenumbers.number_type(num), "onbekend")
+    history.add("phone", phonenumbers.format_number(num, fmt.E164), f"{'geldig' if valid else 'ongeldig'}, {kind}")
     return {
-        "geldig": phonenumbers.is_valid_number(num),
+        "geldig": valid,
         "mogelijk": phonenumbers.is_possible_number(num),
-        "type": TYPES.get(phonenumbers.number_type(num), "onbekend"),
+        "type": kind,
         "land": geocoder.country_name_for_number(num, "nl") or None,
         "landcode": f"+{num.country_code}",
         "regio (ISO)": phonenumbers.region_code_for_number(num),

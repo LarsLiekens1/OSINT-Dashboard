@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { PageHeader, SearchForm, ErrorBox, Card, Spinner, Pill } from '../components/ui.jsx'
+import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, Spinner, Pill } from '../components/ui.jsx'
 import { api } from '../api.js'
+import ExportButtons from '../components/ExportButtons.jsx'
 
 export default function Wayback({ tool }) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(useInitialQuery())
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -38,6 +39,10 @@ export default function Wayback({ tool }) {
       {result && !first && <p className="text-sm text-zinc-500">Geen snapshots gevonden voor {result.url}.</p>}
       {first && (
         <div className="space-y-4">
+          <div className="flex justify-end">
+            {/* CSV: één rij per snapshot; JSON: alles */}
+            <ExportButtons data={result} csv={snaps} name="wayback" />
+          </div>
           <Card title="Eerste snapshot ooit">
             <a href={first.archief} target="_blank" rel="noreferrer" className="font-mono text-sm text-emerald-400 hover:underline">
               {first.datum} - {first.origineel}

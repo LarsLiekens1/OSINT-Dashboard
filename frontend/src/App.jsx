@@ -2,7 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 import Sidebar from './components/Sidebar.jsx'
 import Disclaimer from './components/Disclaimer.jsx'
 import Home from './pages/Home.jsx'
-import ComingSoon from './pages/ComingSoon.jsx'
+import History from './pages/History.jsx'
 import UsernameSearch from './pages/UsernameSearch.jsx'
 import Metadata from './pages/Metadata.jsx'
 import DomainRecon from './pages/DomainRecon.jsx'
@@ -13,7 +13,7 @@ import PhoneInfo from './pages/PhoneInfo.jsx'
 import Wayback from './pages/Wayback.jsx'
 import { TOOLS } from './tools.js'
 
-// Koppeling tool-id -> pagina-component (tools zonder pagina tonen "binnenkort")
+// Koppeling tool-id -> pagina-component
 const PAGES = {
   username: UsernameSearch,
   metadata: Metadata,
@@ -35,8 +35,10 @@ export default function App() {
             <Route path="/" element={<Home />} />
             {TOOLS.map((t) => {
               const Page = PAGES[t.id]
-              return <Route key={t.id} path={`/${t.id}`} element={Page ? <Page tool={t} /> : <ComingSoon tool={t} />} />
+              // key = tool-id: bij wisselen van tool start de pagina met een schone state
+              return <Route key={t.id} path={`/${t.id}`} element={<Page key={t.id} tool={t} />} />
             })}
+            <Route path="/history" element={<History />} />
             <Route path="*" element={<p className="font-mono text-zinc-500">404 - pagina niet gevonden</p>} />
           </Routes>
         </main>

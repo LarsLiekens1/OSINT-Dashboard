@@ -13,6 +13,7 @@ import hashlib
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+import history
 import net
 
 router = APIRouter()
@@ -42,6 +43,8 @@ async def password_check(body: PasswordIn):
         if candidate == suffix:
             count = int(times)
 
+    # Het wachtwoord zelf (of de hash) wordt NOOIT opgeslagen, alleen het resultaat
+    history.add("password", "(verborgen)", f"gelekt ({count}x)" if count else "niet gelekt")
     return {
         "gelekt": count > 0,
         "aantal keer gezien": count,
