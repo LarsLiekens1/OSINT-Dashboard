@@ -514,6 +514,16 @@ OSINT-Dashboard/
 | GET/POST/PATCH/DELETE | `/api/board/...` | Investigation board (cases, cards, connections) |
 | GET / DELETE | `/api/history` · `/api/history/{id}` | History |
 
+## Tests & CI
+
+The backend has an offline test suite (`backend/tests/`, run with `cd backend && python -m pytest tests`) covering the
+pure logic: input validation, the murmur3 favicon hash, username variants, the perceptual hash, the sun math, email
+header spoofing detection, the investigation board (CRUD + cascade), the breach demo and more. A GitHub Actions
+workflow (`.github/workflows/ci.yml`) runs those tests and builds the frontend on every push and pull request.
+
+See [RESOURCES.md](RESOURCES.md) for a curated list of OSINT tools (legitimate, open source and grey-market) and the
+ethical line this project holds.
+
 ## Security in short
 - Input validation on every endpoint (regex, length limits, `ipaddress`, IDN → punycode).
 - No shell commands: WHOIS goes through a socket and DNS through `dnspython`, so no command injection.
