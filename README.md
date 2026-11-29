@@ -25,7 +25,7 @@ Ik heb alle tools zelf geschreven, geïnspireerd op bekende tools zoals Sherlock
 
 | Tool | Wat doet het? | Bron (gratis) |
 |---|---|---|
-| **Username search** | Zoekt een gebruikersnaam op 50 sites, met live resultaten via SSE | De sites zelf (`backend/data/sites.json`) |
+| **Username search** | Zoekt een gebruikersnaam op 100 sites (o.a. Instagram, TikTok, X, YouTube, Twitch, Threads, Pinterest, Mastodon, GitHub), met live resultaten via SSE | De sites zelf (`backend/data/sites.json`) |
 | **Metadata extractor** | EXIF/GPS uit foto's, metadata uit PDF en docx, plus download van een opgeschoonde versie | Lokaal (Pillow, pypdf) |
 | **Domain recon** | WHOIS, DNS-records (A, AAAA, MX, TXT, NS, CNAME, SOA) en subdomeinen | RDAP / WHOIS, DNS, crt.sh |
 | **IP lookup** | Geolocatie, ASN/ISP, proxy- en hostingdetectie, reverse DNS, kaart | ip-api.com (of ipinfo.io met token) |
@@ -128,9 +128,14 @@ Er is geen enkele betaalde API of verplichte key nodig.
 Elke site staat in `backend/data/sites.json` met een url-patroon en een detectiemethode:
 - `status`: bestaat het profiel, dan is de statuscode 200, anders 404.
 - `message`: er staat een bepaalde tekst op de pagina (`absent` = foutmelding, `present` = profieltekst).
+  In die tekst wordt `{}` vervangen door de gebruikersnaam. Instagram en Threads geven bijvoorbeeld altijd HTTP 200
+  terug, maar alleen bij een bestaand profiel staat `(@naam)` in de paginatitel.
 - `redirect`: onbestaande profielen worden doorgestuurd naar een herkenbare URL.
 
 Waar mogelijk gebruik ik een publieke API (`probe`) in plaats van de HTML-pagina, omdat die betrouwbaarder is.
+Per site kun je ook extra `headers` meegeven (bv. een cookie om de YouTube-toestemmingspagina over te slaan).
+Sites die een eerlijke User-Agent blokkeren (zoals Reddit, Facebook en LinkedIn) staan bewust niet in de lijst: we
+doen ons niet voor als browser.
 Alle requests lopen **async** via `httpx`, met een `asyncio.Semaphore` als concurrency-limiet. Elk resultaat gaat
 meteen naar de browser via **Server-Sent Events**. Per client geldt bovendien een limiet van 5 zoekopdrachten per
 minuut, zodat je de sites niet spamt.

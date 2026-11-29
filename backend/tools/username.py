@@ -29,7 +29,7 @@ def validate(username: str) -> str:
     return username
 
 
-def detect(site: dict, r: httpx.Response) -> tuple[str, str]:
+def detect(site: dict, r: httpx.Response, username: str) -> tuple[str, str]:
     # Bepaal de status: 'found', 'not_found' of 'error' (+ korte uitleg)
     code = r.status_code
     if code == 429:
@@ -47,11 +47,14 @@ def detect(site: dict, r: httpx.Response) -> tuple[str, str]:
         return "error", f"onverwacht (HTTP {code})"
 
     if check == "message":
-        # Detectie op basis van tekst in de pagina/API-response
-        body = r.text
+        # Detectie op basis van tekst in de pagina/API-response.
+        # "{}" in de zoektekst wordt de gebruikersnaam; hoofdletters maken niet uit.
+        body = r.text.lower()
         if "absent" in site:
-            return ("not_found", "foutmelding op pagina") if site["absent"] in body or code == 404 else ("found", "geen foutmelding")
-        return ("found", "profieltekst gevonden") if site["present"] in body else ("not_found", "profieltekst ontbreekt")
+            marker = site["absent"].replace("{}", username).lower()
+            return ("not_found", "foutmelding op pagina") if marker in body or code == 404 else ("found", "geen foutmelding")
+        marker = site["present"].replace("{}", username).lower()
+        return ("found", "profieltekst gevonden") if marker in body else ("not_found", "profieltekst ontbreekt")
 
     if check == "redirect":
         # Niet-bestaande profielen worden doorgestuurd naar een herkenbare URL
@@ -69,8 +72,9 @@ async def check_site(client: httpx.AsyncClient, sem: asyncio.Semaphore, site: di
     # De semaphore zorgt dat er maximaal N requests tegelijk lopen (geen spam)
     async with sem:
         try:
-            r = await client.get(probe)
-            result["status"], result["detail"] = detect(site, r)
+            # Optionele extra headers per site (bv. een cookie om een toestemmingspagina over te slaan)
+            r = await client.get(probe, headers=site.get("headers"))
+            result["status"], result["detail"] = detect(site, r, username)
         except httpx.TimeoutException:
             result["status"], result["detail"] = "error", "timeout"
         except httpx.RequestError:
@@ -103,7 +107,7 @@ async def search(username: str):
     yield sse({"type": "done", "found": found})
 
 
-# Eenvoudige rate limit per client: max 5 zoekopdrachten per minuut (= max 250 requests naar sites)
+# Eenvoudige rate limit per client: max 5 zoekopdrachten per minuut (= max 500 requests naar sites)
 RATE_LIMIT, RATE_WINDOW = 5, 60
 _recent: dict[str, list[float]] = {}
 

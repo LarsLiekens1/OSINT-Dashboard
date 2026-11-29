@@ -1,6 +1,6 @@
 // Eén centrale lijst van alle tools: gebruikt door de sidebar, de homepagina en de routes.
 export const TOOLS = [
-  { id: 'username', name: 'Username search', badge: '@', desc: 'Zoek een gebruikersnaam op tientallen sites (live resultaten).' },
+  { id: 'username', name: 'Username search', badge: '@', desc: 'Zoek een gebruikersnaam op 100 sites: socials, dev, media en gaming (live).' },
   { id: 'metadata', name: 'Metadata extractor', badge: 'EX', desc: 'Lees EXIF/metadata uit afbeeldingen, PDF en docx en strip ze.' },
   { id: 'domain', name: 'Domain recon', badge: 'DNS', desc: 'WHOIS (RDAP), DNS-records en subdomeinen via crt.sh.' },
   { id: 'ip', name: 'IP lookup', badge: 'IP', desc: 'Geolocatie, ASN/ISP en reverse DNS van een IP-adres.' },
