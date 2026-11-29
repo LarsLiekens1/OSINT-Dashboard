@@ -5,12 +5,16 @@ import Home from './pages/Home.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
 import UsernameSearch from './pages/UsernameSearch.jsx'
 import Metadata from './pages/Metadata.jsx'
+import DomainRecon from './pages/DomainRecon.jsx'
+import IpLookup from './pages/IpLookup.jsx'
 import { TOOLS } from './tools.js'
 
 // Koppeling tool-id -> pagina-component (tools zonder pagina tonen "binnenkort")
 const PAGES = {
   username: UsernameSearch,
   metadata: Metadata,
+  domain: DomainRecon,
+  ip: IpLookup,
 }
 
 export default function App() {
