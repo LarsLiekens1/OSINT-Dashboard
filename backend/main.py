@@ -10,8 +10,8 @@ from fastapi.responses import JSONResponse
 import config
 import history
 import terminal
-from tools import (accounts, asn, breach, breach_demo, crypto, discord, domain, dorks, email_check, github, ip,
-                   metadata, password, pfp, phone, reverse_image, username, wayback)
+from tools import (accounts, asn, breach, breach_demo, crypto, discord, domain, dorks, email_check, geo, github,
+                   headers, ip, mac, metadata, password, pfp, phone, reverse_image, tls, unshorten, username, wayback)
 
 app = FastAPI(title="OSINT Dashboard API", version="1.0.0")
 
@@ -70,6 +70,11 @@ MODULES = {
     "discord": discord,
     "password": password,
     "phone": phone,
+    "headers": headers,
+    "tls": tls,
+    "mac": mac,
+    "unshorten": unshorten,
+    "geo": geo,
     "wayback": wayback,
     "crypto": crypto,
     "dorks": dorks,

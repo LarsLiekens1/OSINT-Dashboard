@@ -9,7 +9,7 @@
  \____/|_____/|_____|_| \_|  |_|   D A S H B O A R D
 ```
 
-A self-built **OSINT dashboard**: one web application with nineteen OSINT tools, each on its own page, grouped in
+A self-built **OSINT dashboard**: one web application with twenty-four OSINT tools, each on its own page, grouped in
 *Casework*, *People & accounts*, *Infrastructure*, *Files & images* and *Search & money*.
 I wrote all the tools myself, inspired by well-known tools such as Sherlock and exiftool.
 
@@ -36,17 +36,22 @@ I wrote all the tools myself, inspired by well-known tools such as Sherlock and 
 | **Email breach** | Which known data breaches an email appears in, when, and what data leaked (never the passwords) | XposedOrNot |
 | **Password breach** | Checks whether a password has been leaked, using k-anonymity | Have I Been Pwned |
 | **Phone info** | Country, type, original carrier, validity, timezone, formats | Local (phonenumbers) |
+| **Email headers** | Parse raw email headers: delivery path, origin IP, SPF/DKIM/DMARC and spoofing signals | Local (offline parsing) |
 | **Discord OSINT** | Creation date from a Discord ID, the server behind an invite, online members via the public widget | Discord public API |
 | **Breach demo** | Shows what combolists and stealer logs look like, using fictional sample data (for presentations) | Local (synthetic data) |
 | ***Infrastructure*** | | |
 | **Domain recon** | WHOIS, DNS, subdomains, security headers, robots.txt/security.txt, favicon hash, breaches of the domain | RDAP / WHOIS, DNS, crt.sh, the website, XposedOrNot |
 | **IP lookup** | Geolocation, ASN/ISP, reverse DNS, open ports, detected software and possible CVEs, map | ip-api.com, Shodan InternetDB |
 | **ASN lookup** | Which IP ranges an organisation owns, number of addresses, upstream providers | RIPEstat |
+| **TLS certificate** | Issuer, validity and every hostname (SAN) a site's certificate covers | Direct TLS connection |
+| **URL unshortener** | Expand a shortened link and show the full redirect chain without loading the page | Direct HTTP |
+| **MAC lookup** | Manufacturer behind a MAC address, and whether it is a randomised address | macvendors.com + offline bit parsing |
 | **Wayback lookup** | First snapshot and the 100 most recent snapshots of a URL | Wayback Machine (CDX API) |
 | ***Files & images*** | | |
 | **Metadata extractor** | Metadata and GPS location (with address and map) from photos incl. iPhone HEIC, videos (MP4/MOV), PDF and docx, plus downloading a cleaned version | Local (Pillow, pillow-heif, pypdf) + OpenStreetMap |
 | **Reverse image** | Upload a photo or paste a URL to find where it appears online, plus GPS/camera clues from the file (no face search) | Google Lens, Bing, Yandex, TinEye, SauceNAO |
 | **PFP cross-check** | Which platforms use the same profile picture as a username? Matches a photo against public avatars with a perceptual hash | GitHub, GitLab, Bluesky, Mastodon, Chess.com, Scratch |
+| **Photo geolocation** | Verify a photo: sun position (for shadows) and historical weather for a place, date and time | Local sun math + Open-Meteo |
 | ***Search & money*** | | |
 | **Dork generator** | Ready-made Google/Bing/DuckDuckGo queries for a domain, email, name or phone number | None (only builds links) |
 | **Crypto address** | Balance, value in EUR/USD and transactions of a Bitcoin or Ethereum address | mempool.space, Blockscout, CoinGecko |
@@ -96,7 +101,7 @@ python -m venv .venv
   +---------------------------------------+
   |  API      http://127.0.0.1:8000/api   |
   |  Docs     http://127.0.0.1:8000/docs  |
-  |  Tools    18 loaded (+ board)          |
+  |  Tools    23 loaded (+ board)          |
   +---------------------------------------+
 
   TIME      METHOD  STATUS    TOOK  PATH
@@ -258,6 +263,40 @@ breach tools are the right ones.
 This is a deliberate line: the dashboard never looks up the real passwords behind an email. That is what commercial
 grey-market sites do; their source is stolen credential dumps and such a tool works against anyone. The demo teaches
 the same lesson without any of that.
+
+### Email headers
+![Email headers](docs/screenshots/headers.png)
+
+Paste the raw headers of a suspicious email (in Gmail: ⋮ → *Show original*). Fully offline, the tool reconstructs the
+**delivery path** from the `Received:` hops, finds the **originating IP**, reads the **SPF/DKIM/DMARC** results from
+`Authentication-Results`, and raises **spoofing signals** - for example a `Return-Path` or `Reply-To` that differs
+from the `From`, or SPF/DMARC that did not pass. The IP parser is strict about octets so timestamps are never mistaken
+for an address.
+
+### TLS certificate
+Connects to a domain over HTTPS and reads its certificate: issuer, validity, days left, TLS version, cipher and every
+hostname it covers (the **SANs**). One certificate often serves many domains, and each SAN is a new lead - click it to
+open Domain recon.
+
+### URL unshortener
+Expands a shortened link (bit.ly, t.co, ...) by following the redirects **one hop at a time without loading the final
+page**, and shows the whole chain with the status code of each step. Useful to see where a suspicious link really goes
+before clicking it.
+
+### MAC lookup
+The first half of a MAC address (the OUI) identifies the manufacturer, via macvendors.com. The tool also reads the two
+special bits offline: whether the address is **locally administered** (randomised - common on modern phones for Wi-Fi
+privacy, so it reveals no real vendor) and whether it is unicast or multicast.
+
+### Photo geolocation
+![Photo geolocation](docs/screenshots/geo.png)
+
+Verification, not discovery: once you think you know where and when a photo was taken, this confirms or disproves it.
+From a latitude, longitude, date and time it computes the **sun** (sunrise, sunset, solar noon, and the sun's altitude
+and azimuth at that moment, which tells you the direction and length of shadows) with offline astronomy, and the
+**historical weather** for that day from Open-Meteo's free archive (was it raining, as the photo shows?). Validated
+against the solstices (Leuven, 21 June: sunrise 03:28 UTC, noon altitude 62.6°). Read the coordinates and date
+straight from the Metadata extractor.
 
 ### Metadata extractor
 ![Metadata](docs/screenshots/metadata.png)
@@ -460,6 +499,11 @@ OSINT-Dashboard/
 | GET | `/api/asn?query=` | ASN, IP ranges and upstreams |
 | GET | `/api/reverse-image?url=` | Reverse image search links |
 | POST | `/api/pfp` | Profile-picture cross-check (multipart) |
+| POST | `/api/headers` | Email header analysis |
+| GET | `/api/tls?domain=` | TLS certificate |
+| GET | `/api/unshorten?url=` | Redirect chain |
+| GET | `/api/mac?mac=` | MAC vendor |
+| GET | `/api/geo?lat=&lon=&date=&time=` | Sun + weather |
 | GET | `/api/crypto?address=` | Bitcoin / Ethereum address |
 | GET | `/api/discord?query=` | Discord ID, invite or server widget |
 | GET | `/api/breach-demo?reveal=` | Fictional breach sample data |
