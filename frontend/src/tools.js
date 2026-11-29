@@ -22,7 +22,7 @@ export const TOOLS = [
   { id: 'wayback', group: 'Infrastructure', name: 'Wayback lookup', badge: 'WB', desc: 'Old snapshots of a URL via the Wayback Machine.' },
   // Files & images
   { id: 'metadata', group: 'Files & images', name: 'Metadata extractor', badge: 'EX', desc: 'Metadata + GPS location from photos (incl. iPhone HEIC), videos, PDF and docx, and strip it.' },
-  { id: 'reverse-image', group: 'Files & images', name: 'Reverse image', badge: 'IMG', desc: 'Find where an image appears online: Google Lens, Bing, Yandex, TinEye and SauceNAO.' },
+  { id: 'reverse-image', group: 'Files & images', name: 'Reverse image', badge: 'IMG', desc: 'Upload a photo or paste a URL to find where it appears online, plus GPS/camera clues from the file.' },
   // Search & money
   { id: 'dorks', group: 'Search & money', name: 'Dork generator', badge: 'G?', desc: 'Ready-made Google/Bing/DuckDuckGo search queries for a domain, email, name or phone.' },
   { id: 'crypto', group: 'Search & money', name: 'Crypto address', badge: '₿', desc: 'Balance and transactions of a Bitcoin or Ethereum address (public blockchain).' },

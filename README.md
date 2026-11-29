@@ -9,8 +9,8 @@
  \____/|_____/|_____|_| \_|  |_|   D A S H B O A R D
 ```
 
-A self-built **OSINT dashboard**: one web application with seventeen OSINT tools, each on its own page, grouped in
-*People & accounts*, *Infrastructure*, *Files & images* and *Search & money*.
+A self-built **OSINT dashboard**: one web application with eighteen OSINT tools, each on its own page, grouped in
+*Casework*, *People & accounts*, *Infrastructure*, *Files & images* and *Search & money*.
 I wrote all the tools myself, inspired by well-known tools such as Sherlock and exiftool.
 
 **Stack:** Python 3.12 · FastAPI · httpx (async) · SQLite · React · Vite · Tailwind · Leaflet · Docker
@@ -26,6 +26,8 @@ I wrote all the tools myself, inspired by well-known tools such as Sherlock and 
 
 | Tool | What it does | Source (free) |
 |---|---|---|
+| ***Casework*** | | |
+| **Investigation board** | A detective corkboard: pin people, accounts, photos and notes, connect them with labelled strings; saved locally | Local SQLite |
 | ***People & accounts*** | | |
 | **Username search** | Searches a username on 470 validated sites (incl. Instagram, TikTok, X, YouTube, Twitch, Threads, Pinterest, Mastodon, GitHub) with live results, generates username variants from a real name, downloadable report | The sites themselves; list partly imported from Sherlock & Maigret |
 | **GitHub OSINT** | Profile, email addresses from commits, the real timezone from git, activity pattern per hour/weekday | GitHub API (optional free token) |
@@ -43,7 +45,7 @@ I wrote all the tools myself, inspired by well-known tools such as Sherlock and 
 | **Wayback lookup** | First snapshot and the 100 most recent snapshots of a URL | Wayback Machine (CDX API) |
 | ***Files & images*** | | |
 | **Metadata extractor** | Metadata and GPS location (with address and map) from photos incl. iPhone HEIC, videos (MP4/MOV), PDF and docx, plus downloading a cleaned version | Local (Pillow, pillow-heif, pypdf) + OpenStreetMap |
-| **Reverse image** | Where does an image appear online? Links with tips per engine (no face search) | Google Lens, Bing, Yandex, TinEye, SauceNAO |
+| **Reverse image** | Upload a photo or paste a URL to find where it appears online, plus GPS/camera clues from the file (no face search) | Google Lens, Bing, Yandex, TinEye, SauceNAO |
 | ***Search & money*** | | |
 | **Dork generator** | Ready-made Google/Bing/DuckDuckGo queries for a domain, email, name or phone number | None (only builds links) |
 | **Crypto address** | Balance, value in EUR/USD and transactions of a Bitcoin or Ethereum address | mempool.space, Blockscout, CoinGecko |
@@ -93,7 +95,7 @@ python -m venv .venv
   +---------------------------------------+
   |  API      http://127.0.0.1:8000/api   |
   |  Docs     http://127.0.0.1:8000/docs  |
-  |  Tools    17 loaded                   |
+  |  Tools    17 loaded (+ board)          |
   +---------------------------------------+
 
   TIME      METHOD  STATUS    TOOK  PATH
@@ -138,6 +140,19 @@ View the logs with `docker compose logs -f backend`.
 ---
 
 ## How each tool works
+
+### Investigation board
+![Investigation board](docs/screenshots/board.png)
+
+A detective-style corkboard for keeping track of an investigation. Create a **case**, then pin **cards** on the board:
+person, username, email, phone, domain, IP, account, photo, link, note or location. Drag cards around by their
+coloured header, **connect** two cards with a labelled string ("owns", "same person", "registered"...), and edit the
+label, notes and URL of each card. A photo card shows the image; many cards have a **pivot** link that opens the
+matching tool (a username card → Username search, a domain card → Domain recon, ...).
+
+Everything is saved immediately in the local SQLite database (cases, cards with their positions, and connections), so
+the board is still there after a restart. A case can be exported to JSON. Nothing leaves your machine. It is the one
+tool here that *stores* an investigation, which makes it the natural centre of a live demo.
 
 ### Username search
 ![Username search](docs/screenshots/username.png)
@@ -365,10 +380,12 @@ it only builds links, you decide what to open. Quotes in the input are removed s
 ### Reverse image
 ![Reverse image](docs/screenshots/reverse-image.png)
 
-Paste an image URL and get links to Google Lens, Bing Visual Search, Yandex, TinEye and SauceNAO, with what each one is
-best at (TinEye for example can sort by *oldest*, which often reveals the original source). The tool makes no
-requests itself. **Face search engines such as PimEyes are deliberately left out**: finding every photo of a person's
-face is a stalking tool, not OSINT practice.
+Two modes. **By URL:** paste an image link and get one-click search links for Google Lens, Bing Visual Search,
+Yandex, TinEye and SauceNAO. **By upload:** drop a profile photo; the tool shows a local preview, opens each engine's
+"search by image" page (where you drop the same file - the tool never uploads the photo), and pulls the **GPS
+location and camera/EXIF clues** out of the file with the metadata tool. TinEye can sort by *oldest* (original
+source); Yandex is usually strongest for faces and places. **Face search engines such as PimEyes are deliberately
+left out**: finding every photo of a person's face is a stalking tool, not OSINT practice.
 
 ### Crypto address
 ![Crypto address](docs/screenshots/crypto.png)
@@ -430,6 +447,7 @@ OSINT-Dashboard/
 | GET | `/api/crypto?address=` | Bitcoin / Ethereum address |
 | GET | `/api/discord?query=` | Discord ID, invite or server widget |
 | GET | `/api/breach-demo?reveal=` | Fictional breach sample data |
+| GET/POST/PATCH/DELETE | `/api/board/...` | Investigation board (cases, cards, connections) |
 | GET / DELETE | `/api/history` · `/api/history/{id}` | History |
 
 ## Security in short
