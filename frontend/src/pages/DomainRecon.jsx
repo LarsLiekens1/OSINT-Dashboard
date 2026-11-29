@@ -49,6 +49,34 @@ function WebCard({ web }) {
           ))}
         </div>
       </div>
+      {web.favicon && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded border border-zinc-800 p-3">
+          <img src={web.favicon.url} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded bg-zinc-800 object-contain" />
+          <div className="font-mono text-xs">
+            <div className="text-zinc-500">favicon hash (Shodan murmur3)</div>
+            <div className="text-zinc-200">{web.favicon.hash}</div>
+          </div>
+          <div className="ml-auto flex gap-2">
+            {[
+              ['Shodan', web.favicon.shodan],
+              ['FOFA', web.favicon.fofa],
+            ].map(([label, href]) => (
+              <a
+                key={label}
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded border border-zinc-700 px-2 py-1 font-mono text-xs text-zinc-400 hover:border-emerald-500/60 hover:text-emerald-300"
+              >
+                servers with this icon on {label} -&gt;
+              </a>
+            ))}
+          </div>
+          <p className="w-full font-mono text-[11px] text-zinc-600">
+            // same favicon = same website software or brand: can reveal test servers or the real server behind a CDN.
+          </p>
+        </div>
+      )}
       {['robots.txt', 'security.txt'].map((file) => (
         <div key={file} className="mt-4">
           <div className="mb-1 font-mono text-xs text-zinc-500">{file}</div>
@@ -59,6 +87,48 @@ function WebCard({ web }) {
           )}
         </div>
       ))}
+    </Card>
+  )
+}
+
+// Was this website/company itself ever breached?
+function BreachesCard({ data }) {
+  if (!data) return null
+  return (
+    <Card
+      title="Data breaches of this domain (XposedOrNot)"
+      className="xl:col-span-2"
+      actions={data.count ? <Pill tone="red">{data.count} breach{data.count === 1 ? '' : 'es'}</Pill> : null}
+    >
+      {data.error ? (
+        <SectionError error={data.error} />
+      ) : data.count === 0 ? (
+        <p className="text-sm text-zinc-500">No known breaches of this domain.</p>
+      ) : (
+        <ul className="divide-y divide-zinc-800/70">
+          {data.breaches.map((b) => (
+            <li key={b.name} className="py-2.5">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-medium text-zinc-100">{b.name}</span>
+                <span className="font-mono text-xs text-zinc-500">{b.date}</span>
+                {b.records != null && <span className="font-mono text-xs text-zinc-500">{b.records.toLocaleString('en-US')} records</span>}
+                {b['password storage'] && <span className="font-mono text-xs text-zinc-500">passwords: {b['password storage']}</span>}
+              </div>
+              {b.description && <p className="mt-1 text-sm text-zinc-400">{b.description}</p>}
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {b['exposed data'].map((d) => (
+                  <span
+                    key={d}
+                    className={`rounded border px-1.5 py-0.5 text-[11px] ${/password/i.test(d) ? 'border-red-500/30 text-red-300' : 'border-zinc-700 text-zinc-400'}`}
+                  >
+                    {d}
+                  </span>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   )
 }
@@ -130,6 +200,7 @@ export default function DomainRecon({ tool }) {
           </Card>
 
           <WebCard web={result.web} />
+          <BreachesCard data={result.breaches} />
 
           <Card title={`Subdomains (crt.sh)${subs.count !== undefined ? ` - ${subs.count}` : ''}`} className="xl:col-span-2">
             {subs.error ? (
