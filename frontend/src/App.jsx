@@ -15,6 +15,7 @@ import PasswordCheck from './pages/PasswordCheck.jsx'
 import PhoneInfo from './pages/PhoneInfo.jsx'
 import Wayback from './pages/Wayback.jsx'
 import Dorks from './pages/Dorks.jsx'
+import CryptoLookup from './pages/CryptoLookup.jsx'
 import { TOOLS } from './tools.js'
 
 // Mapping tool id -> page component
@@ -31,6 +32,7 @@ const PAGES = {
   phone: PhoneInfo,
   wayback: Wayback,
   dorks: Dorks,
+  crypto: CryptoLookup,
 }
 
 export default function App() {

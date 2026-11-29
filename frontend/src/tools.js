@@ -11,5 +11,6 @@ export const TOOLS = [
   { id: 'password', name: 'Password breach', badge: '***', desc: 'Check whether a password has been leaked using k-anonymity (HIBP).' },
   { id: 'phone', name: 'Phone info', badge: '+32', desc: 'Country, type, carrier and validity of a phone number.' },
   { id: 'wayback', name: 'Wayback lookup', badge: 'WB', desc: 'Old snapshots of a URL via the Wayback Machine.' },
+  { id: 'crypto', name: 'Crypto address', badge: '₿', desc: 'Balance and transactions of a Bitcoin or Ethereum address (public blockchain).' },
   { id: 'dorks', name: 'Dork generator', badge: 'G?', desc: 'Ready-made Google/Bing/DuckDuckGo search queries for a domain, email, name or phone.' },
 ]
