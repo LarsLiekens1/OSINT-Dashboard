@@ -18,6 +18,12 @@ USER_AGENT = os.getenv(
     "OSINT-Dashboard/1.0 (educational portfolio project; +https://github.com/LarsLiekens1/OSINT-Dashboard)",
 )
 
+# Browser-User-Agent, alleen voor sites die bots blokkeren (gemarkeerd met "browser": true)
+BROWSER_USER_AGENT = os.getenv(
+    "BROWSER_USER_AGENT",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+)
+
 # Timeouts en limieten voor uitgaande requests
 HTTP_TIMEOUT = float(os.getenv("HTTP_TIMEOUT", "10"))
 USERNAME_CONCURRENCY = int(os.getenv("USERNAME_CONCURRENCY", "10"))
