@@ -3,7 +3,8 @@ uvicorn==0.32.*
 httpx==0.28.*
 python-dotenv==1.0.*
 python-multipart==0.0.*
-Pillow==11.*
+Pillow==13.*
+pillow-heif==1.*
 pypdf==5.*
 dnspython==2.*
 phonenumbers==9.*

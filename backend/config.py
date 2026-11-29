@@ -30,6 +30,7 @@ USERNAME_CONCURRENCY = int(os.getenv("USERNAME_CONCURRENCY", "25"))
 
 # Uploads (metadata tool)
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "10"))
+MAX_VIDEO_MB = int(os.getenv("MAX_VIDEO_MB", "100"))  # phone videos are much larger than photos
 
 # SQLite database for the search history
 DB_PATH = Path(os.getenv("DB_PATH", BASE_DIR / "data" / "history.db"))
