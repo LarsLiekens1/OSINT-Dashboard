@@ -42,7 +42,16 @@ Daarnaast:
 
 ---
 
-## Installatie (lokaal)
+## Snel starten (Windows)
+
+Dubbelklik **`start.bat`** in de projectmap. Het script:
+1. maakt de eerste keer de Python-omgeving aan en installeert alle pakketten,
+2. start de backend en de frontend elk in een eigen venster (de vensters "OSINT backend" en "OSINT frontend"),
+3. wacht tot beide klaar zijn en opent http://localhost:5173 in je browser.
+
+Stoppen doe je door de twee vensters te sluiten.
+
+## Installatie (lokaal, handmatig)
 
 Vereisten: **Python 3.12+** en **Node.js 20+**.
 
@@ -57,9 +66,8 @@ cp .env.example .env        # optioneel, alle waarden hebben defaults
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate       # Windows  (Linux/macOS: source .venv/bin/activate)
-pip install -r requirements.txt
-python run.py --reload
+.venv\Scripts\python -m pip install -r requirements.txt   # Linux/macOS: .venv/bin/python ...
+.venv\Scripts\python run.py --reload
 ```
 
 ```
