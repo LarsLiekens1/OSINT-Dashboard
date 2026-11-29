@@ -6,6 +6,7 @@ import ExportButtons from '../components/ExportButtons.jsx'
 
 // Open ports, detected software and known vulnerabilities (Shodan InternetDB)
 function ShodanCard({ data }) {
+  const [allCves, setAllCves] = useState(false)
   if (data.error)
     return (
       <Card title="Open ports (Shodan InternetDB)" className="xl:col-span-2">
@@ -13,6 +14,9 @@ function ShodanCard({ data }) {
       </Card>
     )
   const risky = data.ports.filter((p) => p.risky).length
+  // Newest CVEs first (CVE-2026-... before CVE-2006-...), show 24 unless "show all"
+  const cves = [...data.vulns].sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+  const shownCves = allCves ? cves : cves.slice(0, 24)
   return (
     <Card
       title={`Open ports (Shodan InternetDB) - ${data.ports.length}`}
@@ -20,7 +24,7 @@ function ShodanCard({ data }) {
       actions={
         <div className="flex gap-2">
           {risky > 0 && <Pill tone="red">{risky} risky</Pill>}
-          {data.vulns.length > 0 && <Pill tone="red">{data.vulns.length} known CVEs</Pill>}
+          {data.vulns.length > 0 && <Pill tone="red">{data.vulns.length} possible CVEs</Pill>}
         </div>
       }
     >
@@ -43,9 +47,11 @@ function ShodanCard({ data }) {
       )}
       {data.vulns.length > 0 && (
         <div className="mb-3">
-          <div className="mb-1 font-mono text-xs text-zinc-500">known vulnerabilities (CVE)</div>
+          <div className="mb-1 font-mono text-xs text-zinc-500">
+            possible vulnerabilities (CVE) - derived from the detected software versions, not confirmed
+          </div>
           <div className="flex flex-wrap gap-1.5">
-            {data.vulns.map((v) => (
+            {shownCves.map((v) => (
               <a
                 key={v}
                 href={`https://nvd.nist.gov/vuln/detail/${v}`}
@@ -56,6 +62,15 @@ function ShodanCard({ data }) {
                 {v}
               </a>
             ))}
+            {cves.length > 24 && (
+              <button
+                type="button"
+                onClick={() => setAllCves(!allCves)}
+                className="rounded border border-zinc-700 px-1.5 py-0.5 font-mono text-[11px] text-zinc-400 hover:text-zinc-100"
+              >
+                {allCves ? 'show less' : `show all ${cves.length}`}
+              </button>
+            )}
           </div>
         </div>
       )}

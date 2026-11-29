@@ -38,7 +38,7 @@ export default function AsnLookup({ tool }) {
       <PageHeader badge={tool.badge} title={tool.name} desc={tool.desc} />
       <SearchForm value={query} onChange={setQuery} onSubmit={() => search()} loading={loading} placeholder="AS13335, 1.1.1.1 or an organisation name (e.g. cloudflare)" />
       <ErrorBox error={error} />
-      {loading && <Spinner text="Querying RIPEstat..." />}
+      {loading && <Spinner text="Querying RIPEstat (big networks can take up to 40 seconds the first time)..." />}
 
       {result && (
         <div className="space-y-4">
@@ -77,7 +77,11 @@ export default function AsnLookup({ tool }) {
                     {a}
                   </button>
                 ))}
-                {result['top upstream'].length === 0 && <span className="text-sm text-zinc-600">none</span>}
+                {result['top upstream'].length === 0 && (
+                  <span className="text-sm text-zinc-600">
+                    {result['upstream count'] === null ? 'unknown (RIPEstat did not answer in time, try again)' : 'none'}
+                  </span>
+                )}
               </div>
             </Card>
           </div>

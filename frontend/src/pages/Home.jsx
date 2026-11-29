@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { TOOLS } from '../tools.js'
+import { GROUPS, TOOLS } from '../tools.js'
 import { api } from '../api.js'
 
 export default function Home() {
@@ -33,21 +33,26 @@ export default function Home() {
         </span>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {TOOLS.map((t) => (
-          <Link
-            key={t.id}
-            to={`/${t.id}`}
-            className="group rounded-lg border border-zinc-800 bg-zinc-900/60 p-5 transition-colors hover:border-emerald-500/50"
-          >
-            <div className="mb-3 inline-block rounded border border-zinc-700 px-2 py-0.5 font-mono text-xs text-emerald-400">
-              {t.badge}
-            </div>
-            <h2 className="font-medium text-zinc-100 group-hover:text-emerald-300">{t.name}</h2>
-            <p className="mt-1 text-sm text-zinc-500">{t.desc}</p>
-          </Link>
-        ))}
-      </div>
+      {GROUPS.map((group) => (
+        <section key={group} className="mb-8">
+          <h2 className="mb-3 font-mono text-xs uppercase tracking-widest text-zinc-500">{group}</h2>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {TOOLS.filter((t) => t.group === group).map((t) => (
+              <Link
+                key={t.id}
+                to={`/${t.id}`}
+                className="group rounded-lg border border-zinc-800 bg-zinc-900/60 p-5 transition-colors hover:border-emerald-500/50"
+              >
+                <div className="mb-3 inline-block rounded border border-zinc-700 px-2 py-0.5 font-mono text-xs text-emerald-400">
+                  {t.badge}
+                </div>
+                <h3 className="font-medium text-zinc-100 group-hover:text-emerald-300">{t.name}</h3>
+                <p className="mt-1 text-sm text-zinc-500">{t.desc}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }
