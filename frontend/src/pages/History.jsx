@@ -6,7 +6,7 @@ import { api } from '../api.js'
 import { TOOLS } from '../tools.js'
 
 const toolName = (id) => TOOLS.find((t) => t.id === id)?.name || id
-// Tools waarbij je de zoekterm opnieuw kunt invullen via ?q=
+// Tools where the search term can be pre-filled again via ?q=
 const REPEATABLE = ['username', 'domain', 'ip', 'email', 'phone', 'wayback']
 
 export default function History() {
@@ -34,14 +34,14 @@ export default function History() {
   }
 
   async function clearAll() {
-    if (!confirm('Volledige geschiedenis wissen? Dit kan niet ongedaan gemaakt worden.')) return
+    if (!confirm('Clear the entire history? This cannot be undone.')) return
     await api('/history', { method: 'DELETE' }).catch((e) => setError(e.message))
     load()
   }
 
   return (
     <div>
-      <PageHeader badge="H" title="Zoekgeschiedenis" desc="Alle zoekopdrachten worden lokaal in SQLite bewaard. Wachtwoorden nooit." />
+      <PageHeader badge="H" title="Search history" desc="All searches are stored locally in SQLite. Passwords never are." />
       <ErrorBox error={error} />
       <Card
         actions={
@@ -51,20 +51,20 @@ export default function History() {
               onChange={(e) => setTool(e.target.value)}
               className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 font-mono text-xs text-zinc-300"
             >
-              <option value="">alle tools</option>
+              <option value="">all tools</option>
               {TOOLS.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
                 </option>
               ))}
             </select>
-            {items?.length > 0 && <ExportButtons data={items} name="geschiedenis" />}
+            {items?.length > 0 && <ExportButtons data={items} name="history" />}
             <button
               onClick={clearAll}
               disabled={!items?.length}
               className="rounded border border-red-500/40 px-2.5 py-1 font-mono text-xs text-red-300 hover:bg-red-500/10 disabled:opacity-40"
             >
-              alles wissen
+              clear all
             </button>
           </div>
         }
@@ -73,15 +73,15 @@ export default function History() {
         {!items ? (
           <Spinner />
         ) : items.length === 0 ? (
-          <p className="text-sm text-zinc-500">Nog geen zoekopdrachten.</p>
+          <p className="text-sm text-zinc-500">No searches yet.</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-zinc-800 text-left font-mono text-xs text-zinc-500">
-                <th className="py-2 pr-4 font-normal">tijd</th>
+                <th className="py-2 pr-4 font-normal">time</th>
                 <th className="py-2 pr-4 font-normal">tool</th>
-                <th className="py-2 pr-4 font-normal">zoekterm</th>
-                <th className="py-2 pr-4 font-normal">resultaat</th>
+                <th className="py-2 pr-4 font-normal">query</th>
+                <th className="py-2 pr-4 font-normal">result</th>
                 <th />
               </tr>
             </thead>
@@ -101,7 +101,7 @@ export default function History() {
                   </td>
                   <td className="py-1.5 pr-4 text-xs text-zinc-400">{h.summary}</td>
                   <td className="py-1.5 text-right">
-                    <button onClick={() => remove(h.id)} className="font-mono text-xs text-zinc-600 hover:text-red-400" title="Verwijderen">
+                    <button onClick={() => remove(h.id)} className="font-mono text-xs text-zinc-600 hover:text-red-400" title="Delete">
                       [x]
                     </button>
                   </td>

@@ -3,7 +3,7 @@ import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, KeyValue, Pill
 import { api } from '../api.js'
 import ExportButtons from '../components/ExportButtons.jsx'
 
-// Standaardland voor nummers zonder +landcode
+// Default country for numbers without a +country code
 const REGIONS = ['BE', 'NL', 'FR', 'DE', 'LU', 'GB', 'US', 'ES', 'IT']
 
 export default function PhoneInfo({ tool }) {
@@ -29,12 +29,12 @@ export default function PhoneInfo({ tool }) {
   return (
     <div>
       <PageHeader badge={tool.badge} title={tool.name} desc={tool.desc} />
-      <SearchForm value={query} onChange={setQuery} onSubmit={search} loading={loading} placeholder="+32 470 12 34 56 of 0470 12 34 56" button="Analyseer">
+      <SearchForm value={query} onChange={setQuery} onSubmit={search} loading={loading} placeholder="+32 470 12 34 56 or 0470 12 34 56" button="Analyse">
         <select
           value={region}
           onChange={(e) => setRegion(e.target.value)}
           className="rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-200"
-          title="Standaardland (voor nummers zonder +landcode)"
+          title="Default country (for numbers without a +country code)"
         >
           {REGIONS.map((r) => (
             <option key={r}>{r}</option>
@@ -45,10 +45,10 @@ export default function PhoneInfo({ tool }) {
       {result && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Pill tone={result.geldig ? 'green' : 'red'}>{result.geldig ? 'geldig nummer' : 'ongeldig nummer'}</Pill>
+            <Pill tone={result.valid ? 'green' : 'red'}>{result.valid ? 'valid number' : 'invalid number'}</Pill>
             <ExportButtons data={result} name="phone" />
           </div>
-          <Card title="Nummerinfo">
+          <Card title="Number info">
             <KeyValue data={result} />
           </Card>
         </div>

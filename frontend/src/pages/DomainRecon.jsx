@@ -3,7 +3,7 @@ import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, KeyValue, Spin
 import { api } from '../api.js'
 import ExportButtons from '../components/ExportButtons.jsx'
 
-// Toont een foutmelding van één onderdeel (bv. crt.sh down) zonder de rest te blokkeren
+// Shows the error of one part (e.g. crt.sh down) without blocking the rest
 function SectionError({ error }) {
   return <p className="font-mono text-sm text-amber-300">[!] {error}</p>
 }
@@ -38,24 +38,24 @@ export default function DomainRecon({ tool }) {
       <PageHeader badge={tool.badge} title={tool.name} desc={tool.desc} />
       <SearchForm value={query} onChange={setQuery} onSubmit={search} loading={loading} placeholder="example.com" />
       <ErrorBox error={error} />
-      {loading && <Spinner text="WHOIS, DNS en crt.sh bevragen (crt.sh kan traag zijn)..." />}
+      {loading && <Spinner text="Querying WHOIS, DNS and crt.sh (crt.sh can be slow)..." />}
 
       {result && (
         <div className="grid gap-4 xl:grid-cols-2">
           <div className="flex justify-end xl:col-span-2">
             <ExportButtons data={result} name={`domain-${result.domain}`} />
           </div>
-          <Card title={`WHOIS${whois.bron ? ` - ${whois.bron}` : ''}`}>
+          <Card title={`WHOIS${whois.source ? ` - ${whois.source}` : ''}`}>
             {whois.error ? (
               <SectionError error={whois.error} />
             ) : whois.raw ? (
               <pre className="max-h-96 overflow-auto whitespace-pre-wrap font-mono text-xs text-zinc-300">{whois.raw}</pre>
             ) : (
-              <KeyValue data={Object.fromEntries(Object.entries(whois).filter(([k]) => k !== 'bron'))} />
+              <KeyValue data={Object.fromEntries(Object.entries(whois).filter(([k]) => k !== 'source'))} />
             )}
           </Card>
 
-          <Card title="DNS-records">
+          <Card title="DNS records">
             {result.dns.error ? (
               <SectionError error={result.dns.error} />
             ) : (
@@ -74,21 +74,21 @@ export default function DomainRecon({ tool }) {
             )}
           </Card>
 
-          <Card title={`Subdomeinen (crt.sh)${subs.count !== undefined ? ` - ${subs.count}` : ''}`} className="xl:col-span-2">
+          <Card title={`Subdomains (crt.sh)${subs.count !== undefined ? ` - ${subs.count}` : ''}`} className="xl:col-span-2">
             {subs.error ? (
               <SectionError error={subs.error} />
             ) : subs.count === 0 ? (
-              <p className="text-sm text-zinc-500">Geen certificaten gevonden.</p>
+              <p className="text-sm text-zinc-500">No certificates found.</p>
             ) : (
               <>
-                <Input value={subFilter} onChange={(e) => setSubFilter(e.target.value)} placeholder="filter subdomeinen..." className="mb-3" />
+                <Input value={subFilter} onChange={(e) => setSubFilter(e.target.value)} placeholder="filter subdomains..." className="mb-3" />
                 <ul className="grid max-h-96 gap-x-6 overflow-y-auto font-mono text-xs text-zinc-300 sm:grid-cols-2 lg:grid-cols-3">
                   {filtered.map((s) => (
                     <li key={s} className="truncate py-0.5">{s}</li>
                   ))}
                 </ul>
                 <p className="mt-3 font-mono text-xs text-zinc-600">
-                  {filtered.length} getoond - gebaseerd op {subs.certificates} certificaten
+                  {filtered.length} shown - based on {subs.certificates} certificates
                 </p>
               </>
             )}

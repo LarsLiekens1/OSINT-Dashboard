@@ -1,1 +1,1 @@
-# Elke OSINT-tool is een eigen module in deze map met een FastAPI-router.
+# Every OSINT tool is its own module in this folder, with a FastAPI router.

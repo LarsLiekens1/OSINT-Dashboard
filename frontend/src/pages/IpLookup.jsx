@@ -27,7 +27,7 @@ export default function IpLookup({ tool }) {
   return (
     <div>
       <PageHeader badge={tool.badge} title={tool.name} desc={tool.desc} />
-      <SearchForm value={query} onChange={setQuery} onSubmit={search} loading={loading} placeholder="8.8.8.8, 2606:4700::1111 of example.com" />
+      <SearchForm value={query} onChange={setQuery} onSubmit={search} loading={loading} placeholder="8.8.8.8, 2606:4700::1111 or example.com" />
       <ErrorBox error={error} />
       {loading && <Spinner />}
 
@@ -36,19 +36,19 @@ export default function IpLookup({ tool }) {
           <div className="flex justify-end xl:col-span-2">
             <ExportButtons data={result} name={`ip-${result.ip}`} />
           </div>
-          <Card title="Adres">
-            <KeyValue data={{ ip: result.ip, versie: result.versie, 'reverse DNS': result.reverse_dns }} />
-            {result.opmerking && <p className="mt-3 font-mono text-sm text-amber-300">[!] {result.opmerking}</p>}
+          <Card title="Address">
+            <KeyValue data={{ ip: result.ip, version: result.version, 'reverse DNS': result.reverse_dns }} />
+            {result.note && <p className="mt-3 font-mono text-sm text-amber-300">[!] {result.note}</p>}
           </Card>
           {geo && (
-            <Card title={`Geolocatie & netwerk - ${geo.bron}`}>
-              <KeyValue data={Object.fromEntries(Object.entries(geo).filter(([k]) => !['bron', 'lat', 'lon'].includes(k)))} />
+            <Card title={`Geolocation & network - ${geo.source}`}>
+              <KeyValue data={Object.fromEntries(Object.entries(geo).filter(([k]) => !['source', 'lat', 'lon'].includes(k)))} />
             </Card>
           )}
           {geo?.lat != null && (
-            <Card title="Kaart" className="xl:col-span-2">
+            <Card title="Map" className="xl:col-span-2">
               <MapView lat={geo.lat} lon={geo.lon} zoom={10} />
-              <p className="mt-2 font-mono text-xs text-zinc-600">// IP-geolocatie is een schatting (vaak de stad of het datacenter van de provider).</p>
+              <p className="mt-2 font-mono text-xs text-zinc-600">// IP geolocation is an estimate (often the city or data centre of the provider).</p>
             </Card>
           )}
         </div>

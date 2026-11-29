@@ -1,5 +1,5 @@
-# Domain recon: WHOIS (via RDAP, met klassieke WHOIS als fallback), DNS-records
-# en subdomeinen via certificate transparency (crt.sh).
+# Domain recon: WHOIS (via RDAP, with classic WHOIS as fallback), DNS records
+# and subdomains via certificate transparency (crt.sh).
 import asyncio
 
 import dns.asyncresolver
@@ -19,7 +19,7 @@ RECORD_TYPES = ["A", "AAAA", "MX", "TXT", "NS", "CNAME", "SOA"]
 # ---------- WHOIS ----------
 
 def vcard_name(entity: dict) -> str | None:
-    # RDAP-contacten staan in jCard-formaat: [["fn", {}, "text", "Naam"], ...]
+    # RDAP contacts use the jCard format: [["fn", {}, "text", "Name"], ...]
     for item in (entity.get("vcardArray") or [None, []])[1]:
         if item and item[0] == "fn":
             return item[3]
@@ -27,20 +27,20 @@ def vcard_name(entity: dict) -> str | None:
 
 
 async def rdap(domain: str) -> dict:
-    # RDAP is de moderne, gestructureerde (JSON) opvolger van WHOIS
+    # RDAP is the modern, structured (JSON) successor of WHOIS
     r = await net.get(f"https://rdap.org/domain/{domain}", timeout=15)
     if r.status_code != 200:
-        raise LookupError(f"RDAP gaf HTTP {r.status_code}")
+        raise LookupError(f"RDAP returned HTTP {r.status_code}")
     data = r.json()
     events = {e.get("eventAction"): e.get("eventDate") for e in data.get("events", [])}
     registrar = next((vcard_name(e) for e in data.get("entities", []) if "registrar" in e.get("roles", [])), None)
     return {
-        "bron": "RDAP",
-        "domein": data.get("ldhName", domain).lower(),
+        "source": "RDAP",
+        "domain": data.get("ldhName", domain).lower(),
         "registrar": registrar,
-        "geregistreerd": events.get("registration"),
-        "vervalt": events.get("expiration"),
-        "laatst gewijzigd": events.get("last changed"),
+        "registered": events.get("registration"),
+        "expires": events.get("expiration"),
+        "last changed": events.get("last changed"),
         "status": data.get("status"),
         "nameservers": [ns.get("ldhName", "").lower() for ns in data.get("nameservers", [])],
         "dnssec": (data.get("secureDNS") or {}).get("delegationSigned"),
@@ -48,12 +48,12 @@ async def rdap(domain: str) -> dict:
 
 
 async def whois_query(server: str, query: str) -> str:
-    # Klassieke WHOIS: tekst over TCP-poort 43 (geen shell-commando -> geen command injection)
+    # Classic WHOIS: plain text over TCP port 43 (no shell command -> no command injection)
     reader, writer = await asyncio.wait_for(asyncio.open_connection(server, 43), 10)
     try:
         writer.write(f"{query}\r\n".encode())
         await writer.drain()
-        data = await asyncio.wait_for(reader.read(-1), 10)  # lezen tot de server de verbinding sluit
+        data = await asyncio.wait_for(reader.read(-1), 10)  # read until the server closes the connection
     finally:
         writer.close()
     return data.decode("utf-8", "ignore")
@@ -64,23 +64,23 @@ async def whois(domain: str) -> dict:
         return await rdap(domain)
     except (LookupError, HTTPException, ValueError):
         pass
-    # Fallback: IANA vertelt welke WHOIS-server bij de TLD hoort
+    # Fallback: IANA tells us which WHOIS server belongs to the TLD
     try:
         iana = await whois_query("whois.iana.org", domain.rsplit(".", 1)[-1])
         server = next((line.split(":", 1)[1].strip() for line in iana.splitlines() if line.lower().startswith("whois:")), None)
         if not server:
-            return {"error": "Geen WHOIS-server gevonden voor deze TLD."}
+            return {"error": "No WHOIS server found for this TLD."}
         raw = await whois_query(server, domain)
-        return {"bron": f"WHOIS ({server})", "raw": raw.strip()[:6000]}
+        return {"source": f"WHOIS ({server})", "raw": raw.strip()[:6000]}
     except (OSError, asyncio.TimeoutError):
-        return {"error": "WHOIS-server niet bereikbaar (timeout)."}
+        return {"error": "WHOIS server unreachable (timeout)."}
 
 
 # ---------- DNS ----------
 
 async def dns_records(domain: str) -> dict:
     resolver = dns.asyncresolver.Resolver()
-    resolver.lifetime = 5  # max 5 seconden per query
+    resolver.lifetime = 5  # max 5 seconds per query
 
     async def one(rtype: str):
         try:
@@ -89,22 +89,22 @@ async def dns_records(domain: str) -> dict:
         except (dns.resolver.NoAnswer, dns.resolver.NoNameservers):
             return rtype, []
         except dns.resolver.NXDOMAIN:
-            return rtype, None  # domein bestaat niet
+            return rtype, None  # domain does not exist
         except dns.exception.Timeout:
             return rtype, ["(timeout)"]
 
     results = dict(await asyncio.gather(*(one(t) for t in RECORD_TYPES)))
     if all(v is None for v in results.values()):
-        return {"error": "Domein bestaat niet (NXDOMAIN)."}
+        return {"error": "Domain does not exist (NXDOMAIN)."}
     return {k: v or [] for k, v in results.items()}
 
 
-# ---------- subdomeinen ----------
+# ---------- subdomains ----------
 
 async def subdomains(domain: str) -> dict:
-    # Elke publiek vertrouwd TLS-certificaat wordt gelogd (certificate transparency);
-    # crt.sh doorzoekt die logs. '%' is de wildcard -> alle *.domain
-    # crt.sh is vaak overbelast: bij een serverfout nog één keer proberen
+    # Every publicly trusted TLS certificate is logged (certificate transparency);
+    # crt.sh searches those logs. '%' is the wildcard -> all *.domain
+    # crt.sh is often overloaded: retry once on a server error
     for attempt in range(2):
         try:
             r = await net.get("https://crt.sh/", params={"q": f"%.{domain}", "output": "json"}, timeout=45)
@@ -114,11 +114,11 @@ async def subdomains(domain: str) -> dict:
             break
         await asyncio.sleep(2)
     if r.status_code != 200:
-        return {"error": f"crt.sh is overbelast (HTTP {r.status_code}). Probeer later opnieuw."}
+        return {"error": f"crt.sh is overloaded (HTTP {r.status_code}). Try again later."}
     try:
         rows = r.json()
     except ValueError:
-        return {"error": "crt.sh gaf een ongeldig antwoord."}
+        return {"error": "crt.sh returned an invalid response."}
     names = set()
     for row in rows:
         for name in row.get("name_value", "").lower().split("\n"):
@@ -131,9 +131,9 @@ async def subdomains(domain: str) -> dict:
 
 @router.get("/domain")
 async def domain_recon(domain: str = Query(..., max_length=260)):
-    # "www.example.com" -> "example.com": WHOIS en subdomeinen gaan over het hoofddomein
+    # "www.example.com" -> "example.com": WHOIS and subdomains are about the main domain
     domain = validate.domain(domain).removeprefix("www.")
-    # De drie onderdelen tegelijk uitvoeren; elk onderdeel heeft zijn eigen foutmelding
+    # Run the three parts in parallel; each part has its own error message
     who, records, subs = await asyncio.gather(whois(domain), dns_records(domain), subdomains(domain))
-    history.add("domain", domain, f"{subs.get('count', '?')} subdomeinen, {len(records.get('A', []))} A-records")
+    history.add("domain", domain, f"{subs.get('count', '?')} subdomains, {len(records.get('A', []))} A records")
     return {"domain": domain, "whois": who, "dns": records, "subdomains": subs}

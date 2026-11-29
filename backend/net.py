@@ -1,4 +1,4 @@
-# Gedeelde HTTP-helpers: één plek voor User-Agent, timeouts en nette foutmeldingen.
+# Shared HTTP helpers: one place for User-Agent, timeouts and clean error messages.
 from urllib.parse import urlparse
 
 import httpx
@@ -8,7 +8,7 @@ import config
 
 
 def client(**kwargs) -> httpx.AsyncClient:
-    # Async client met duidelijke User-Agent en timeout
+    # Async client with a clear User-Agent and timeout
     return httpx.AsyncClient(
         headers={"User-Agent": config.USER_AGENT},
         timeout=kwargs.pop("timeout", config.HTTP_TIMEOUT),
@@ -18,26 +18,26 @@ def client(**kwargs) -> httpx.AsyncClient:
 
 
 async def get(url: str, *, timeout: float | None = None, **kwargs) -> httpx.Response:
-    # GET-request; vertaalt netwerkproblemen naar duidelijke API-fouten voor de UI
+    # GET request; turns network problems into clear API errors for the UI
     host = urlparse(url).netloc
     try:
         async with client(timeout=timeout or config.HTTP_TIMEOUT) as c:
             r = await c.get(url, **kwargs)
     except httpx.TimeoutException:
-        raise HTTPException(504, f"Timeout: {host} reageerde niet op tijd.")
+        raise HTTPException(504, f"Timeout: {host} did not respond in time.")
     except httpx.RequestError:
-        raise HTTPException(502, f"Kon geen verbinding maken met {host}.")
+        raise HTTPException(502, f"Could not connect to {host}.")
     if r.status_code == 429:
-        raise HTTPException(429, f"Rate limit bereikt bij {host}. Wacht even en probeer opnieuw.")
+        raise HTTPException(429, f"Rate limit reached at {host}. Wait a moment and try again.")
     return r
 
 
 async def get_json(url: str, **kwargs):
-    # Zoals get(), maar verwacht een geldige JSON-response
+    # Like get(), but expects a valid JSON response
     r = await get(url, **kwargs)
     if r.status_code >= 400:
-        raise HTTPException(502, f"{urlparse(url).netloc} gaf een fout (HTTP {r.status_code}).")
+        raise HTTPException(502, f"{urlparse(url).netloc} returned an error (HTTP {r.status_code}).")
     try:
         return r.json()
     except ValueError:
-        raise HTTPException(502, f"Ongeldig antwoord van {urlparse(url).netloc}.")
+        raise HTTPException(502, f"Invalid response from {urlparse(url).netloc}.")

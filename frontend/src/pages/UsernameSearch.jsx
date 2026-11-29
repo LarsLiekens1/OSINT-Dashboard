@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useInitialQuery, PageHeader, SearchForm, ErrorBox, Card, Pill, Button } from '../components/ui.jsx'
 import ExportButtons from '../components/ExportButtons.jsx'
 
-// Zelfde regel als de backend: zo krijg je meteen feedback zonder request
+// Same rule as the backend: instant feedback without a request
 const USERNAME_RE = /^[A-Za-z0-9._-]{1,30}$/
 
 const STATUS = {
-  found: { label: 'gevonden', tone: 'green' },
-  not_found: { label: 'niet gevonden', tone: 'zinc' },
-  error: { label: 'fout', tone: 'amber' },
+  found: { label: 'found', tone: 'green' },
+  not_found: { label: 'not found', tone: 'zinc' },
+  error: { label: 'error', tone: 'amber' },
 }
 
 export default function UsernameSearch({ tool }) {
@@ -20,7 +20,7 @@ export default function UsernameSearch({ tool }) {
   const [filter, setFilter] = useState('all')
   const sourceRef = useRef(null)
 
-  // Bij het verlaten van de pagina de stream netjes sluiten
+  // Close the stream cleanly when leaving the page
   useEffect(() => () => sourceRef.current?.close(), [])
 
   function stop() {
@@ -31,7 +31,7 @@ export default function UsernameSearch({ tool }) {
   function start() {
     const name = username.trim()
     if (!USERNAME_RE.test(name)) {
-      setError('Ongeldige gebruikersnaam: 1-30 tekens, alleen letters, cijfers, punt, _ en -.')
+      setError('Invalid username: 1-30 characters, only letters, digits, dot, _ and -.')
       return
     }
     stop()
@@ -40,7 +40,7 @@ export default function UsernameSearch({ tool }) {
     setError('')
     setRunning(true)
 
-    // EventSource = de browser-kant van Server-Sent Events: elk bericht komt live binnen
+    // EventSource = the browser side of Server-Sent Events: every message arrives live
     const source = new EventSource(`/api/username/stream?username=${encodeURIComponent(name)}`)
     sourceRef.current = source
     source.onmessage = (e) => {
@@ -50,19 +50,19 @@ export default function UsernameSearch({ tool }) {
       if (msg.type === 'done') stop()
       if (msg.type === 'error') {
         stop()
-        setError(msg.message) // bv. rate limit
+        setError(msg.message) // e.g. rate limit
       }
     }
     source.onerror = () => {
       stop()
-      setError('Verbinding met de backend verbroken. Draait de server?')
+      setError('Lost connection to the backend. Is the server running?')
     }
   }
 
   const counts = { all: results.length, found: 0, not_found: 0, error: 0 }
   results.forEach((r) => counts[r.status]++)
 
-  // Gevonden profielen bovenaan, daarna alfabetisch
+  // Found profiles on top, then alphabetical
   const order = { found: 0, error: 1, not_found: 2 }
   const shown = results
     .filter((r) => filter === 'all' || r.status === filter)
@@ -73,7 +73,7 @@ export default function UsernameSearch({ tool }) {
   return (
     <div>
       <PageHeader badge={tool.badge} title={tool.name} desc={tool.desc} />
-      <SearchForm value={username} onChange={setUsername} onSubmit={start} loading={running} placeholder="gebruikersnaam, bv. torvalds">
+      <SearchForm value={username} onChange={setUsername} onSubmit={start} loading={running} placeholder="username, e.g. torvalds">
         {running && (
           <Button type="button" variant="ghost" onClick={stop}>
             Stop
@@ -84,10 +84,10 @@ export default function UsernameSearch({ tool }) {
 
       {(running || results.length > 0) && (
         <Card>
-          {/* Voortgangsbalk */}
+          {/* Progress bar */}
           <div className="mb-4">
             <div className="mb-1 flex justify-between font-mono text-xs text-zinc-500">
-              <span>{running ? 'zoeken...' : 'klaar'}</span>
+              <span>{running ? 'searching...' : 'done'}</span>
               <span>
                 {results.length}/{total} sites
               </span>
@@ -97,7 +97,7 @@ export default function UsernameSearch({ tool }) {
             </div>
           </div>
 
-          {/* Filter-tabs met aantallen + export */}
+          {/* Filter tabs with counts + export */}
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {!running && results.length > 0 && (
               <div className="order-last ml-auto">
@@ -105,10 +105,10 @@ export default function UsernameSearch({ tool }) {
               </div>
             )}
             {[
-              ['all', 'alles'],
-              ['found', 'gevonden'],
-              ['not_found', 'niet gevonden'],
-              ['error', 'fout'],
+              ['all', 'all'],
+              ['found', 'found'],
+              ['not_found', 'not found'],
+              ['error', 'error'],
             ].map(([key, label]) => (
               <button
                 key={key}
@@ -143,7 +143,7 @@ export default function UsernameSearch({ tool }) {
         </Card>
       )}
       <p className="mt-4 font-mono text-xs text-zinc-600">
-        // let op: "gevonden" betekent dat er een profiel met die naam bestaat, niet dat het dezelfde persoon is.
+        // note: "found" means a profile with that name exists, not that it belongs to the same person.
       </p>
     </div>
   )

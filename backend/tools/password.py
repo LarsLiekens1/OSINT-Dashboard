@@ -1,13 +1,13 @@
-# Password breach check via Have I Been Pwned "Pwned Passwords" met k-anonymity.
+# Password breach check via Have I Been Pwned "Pwned Passwords" using k-anonymity.
 #
-# Hoe werkt k-anonymity hier?
-# 1. We hashen het wachtwoord met SHA-1  -> 40 hex-tekens, bv. 5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8
-# 2. We sturen ALLEEN de eerste 5 tekens ("5BAA6") naar HIBP.
-# 3. HIBP antwoordt met ALLE gelekte hash-suffixen die met die 5 tekens beginnen (honderden).
-# 4. Wij vergelijken lokaal of onze eigen suffix in die lijst staat.
-# HIBP ziet dus nooit het wachtwoord of de volledige hash, en weet niet welke van de
-# honderden kandidaten we zochten. "Add-Padding" voegt nepresultaten toe zodat zelfs
-# de grootte van het antwoord niets verraadt.
+# How does k-anonymity work here?
+# 1. We hash the password with SHA-1  -> 40 hex characters, e.g. 5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8
+# 2. We send ONLY the first 5 characters ("5BAA6") to HIBP.
+# 3. HIBP answers with ALL leaked hash suffixes that start with those 5 characters (hundreds).
+# 4. We check locally whether our own suffix is in that list.
+# So HIBP never sees the password or the full hash, and doesn't know which of the
+# hundreds of candidates we were looking for. "Add-Padding" adds fake results so that
+# even the size of the response reveals nothing.
 import hashlib
 
 from fastapi import APIRouter, HTTPException
@@ -23,7 +23,7 @@ class PasswordIn(BaseModel):
     password: str = Field(..., min_length=1, max_length=256)
 
 
-# POST i.p.v. GET: zo staat het wachtwoord nooit in een URL, logbestand of browsergeschiedenis
+# POST instead of GET: this way the password never ends up in a URL, log file or browser history
 @router.post("/password")
 async def password_check(body: PasswordIn):
     sha1 = hashlib.sha1(body.password.encode("utf-8")).hexdigest().upper()
@@ -31,24 +31,24 @@ async def password_check(body: PasswordIn):
 
     r = await net.get(f"https://api.pwnedpasswords.com/range/{prefix}", headers={"Add-Padding": "true"})
     if r.status_code != 200:
-        raise HTTPException(502, f"HIBP gaf een fout (HTTP {r.status_code}).")
+        raise HTTPException(502, f"HIBP returned an error (HTTP {r.status_code}).")
 
     count = 0
     candidates = 0
     for line in r.text.splitlines():
         candidate, _, times = line.partition(":")
         if int(times or 0) == 0:
-            continue  # padding-regel (nepresultaat)
+            continue  # padding line (fake result)
         candidates += 1
         if candidate == suffix:
             count = int(times)
 
-    # Het wachtwoord zelf (of de hash) wordt NOOIT opgeslagen, alleen het resultaat
-    history.add("password", "(verborgen)", f"gelekt ({count}x)" if count else "niet gelekt")
+    # The password itself (or its hash) is NEVER stored, only the result
+    history.add("password", "(hidden)", f"breached ({count}x)" if count else "not breached")
     return {
-        "gelekt": count > 0,
-        "aantal keer gezien": count,
-        "verstuurd naar HIBP": prefix,
-        "kandidaten ontvangen": candidates,
-        "sha1 (lokaal)": f"{prefix}{'*' * 35}",  # volledige hash tonen we bewust niet
+        "breached": count > 0,
+        "times seen": count,
+        "sent to HIBP": prefix,
+        "candidates received": candidates,
+        "sha1 (local)": f"{prefix}{'*' * 35}",  # we deliberately don't show the full hash
     }

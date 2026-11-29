@@ -1,4 +1,4 @@
-# IP lookup: geolocatie + ASN/ISP via een gratis API, en reverse DNS (PTR-record).
+# IP lookup: geolocation + ASN/ISP via a free API, and reverse DNS (PTR record).
 import dns.asyncresolver
 import dns.exception
 import dns.resolver
@@ -16,7 +16,7 @@ IP_API_FIELDS = "status,message,country,countryCode,regionName,city,zip,lat,lon,
 
 
 async def reverse_dns(ip: str) -> str | None:
-    # PTR-record: welke hostnaam hoort bij dit IP?
+    # PTR record: which hostname belongs to this IP?
     try:
         answer = await dns.asyncresolver.resolve(dns.reversename.from_address(ip), "PTR", lifetime=5)
         return answer[0].to_text().rstrip(".")
@@ -25,31 +25,31 @@ async def reverse_dns(ip: str) -> str | None:
 
 
 async def resolve_host(host: str) -> str:
-    # Hostnaam ingegeven? Zoek dan eerst het (eerste) A-record op
+    # Hostname given? Then look up its (first) A record first
     try:
         answer = await dns.asyncresolver.resolve(host, "A", lifetime=5)
         return answer[0].to_text()
     except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer, dns.resolver.NoNameservers, dns.exception.Timeout):
-        raise HTTPException(404, f"Kon {host} niet omzetten naar een IP-adres.")
+        raise HTTPException(404, f"Could not resolve {host} to an IP address.")
 
 
 async def geolocate(ip: str) -> dict:
     if config.IPINFO_TOKEN:
-        # Optioneel: ipinfo.io (HTTPS, vereist gratis token in .env)
+        # Optional: ipinfo.io (HTTPS, needs a free token in .env)
         d = await net.get_json(f"https://ipinfo.io/{ip}/json", params={"token": config.IPINFO_TOKEN})
         lat, _, lon = (d.get("loc") or ",").partition(",")
         asn, _, org = (d.get("org") or "").partition(" ")
-        return {"bron": "ipinfo.io", "land": d.get("country"), "regio": d.get("region"), "stad": d.get("city"),
-                "postcode": d.get("postal"), "tijdzone": d.get("timezone"), "asn": asn, "isp": org,
+        return {"source": "ipinfo.io", "country": d.get("country"), "region": d.get("region"), "city": d.get("city"),
+                "postal code": d.get("postal"), "timezone": d.get("timezone"), "asn": asn, "isp": org,
                 "lat": float(lat) if lat else None, "lon": float(lon) if lon else None}
-    # Standaard: ip-api.com (gratis, geen key, max 45 requests/minuut, alleen http)
+    # Default: ip-api.com (free, no key, max 45 requests/minute, http only)
     d = await net.get_json(f"http://ip-api.com/json/{ip}", params={"fields": IP_API_FIELDS})
     if d.get("status") != "success":
-        raise HTTPException(400, f"Geen geolocatie mogelijk: {d.get('message', 'onbekend')}.")
-    return {"bron": "ip-api.com", "land": f"{d.get('country')} ({d.get('countryCode')})", "regio": d.get("regionName"),
-            "stad": d.get("city"), "postcode": d.get("zip"), "tijdzone": d.get("timezone"), "asn": d.get("as"),
-            "as-naam": d.get("asname"), "isp": d.get("isp"), "organisatie": d.get("org"),
-            "mobiel netwerk": d.get("mobile"), "proxy/vpn": d.get("proxy"), "hosting/datacenter": d.get("hosting"),
+        raise HTTPException(400, f"Geolocation not possible: {d.get('message', 'unknown')}.")
+    return {"source": "ip-api.com", "country": f"{d.get('country')} ({d.get('countryCode')})", "region": d.get("regionName"),
+            "city": d.get("city"), "postal code": d.get("zip"), "timezone": d.get("timezone"), "asn": d.get("as"),
+            "as name": d.get("asname"), "isp": d.get("isp"), "organization": d.get("org"),
+            "mobile network": d.get("mobile"), "proxy/vpn": d.get("proxy"), "hosting/datacenter": d.get("hosting"),
             "lat": d.get("lat"), "lon": d.get("lon")}
 
 
@@ -58,19 +58,19 @@ async def ip_lookup(ip: str = Query(..., max_length=260)):
     query = ip.strip()
     addr = validate.ip(query)
     if addr is None:
-        # Geen IP? Dan moet het een geldige hostnaam zijn
+        # Not an IP? Then it must be a valid hostname
         try:
             host = validate.domain(query)
         except HTTPException:
-            raise HTTPException(400, "Ongeldig IP-adres of hostnaam, bv. 8.8.8.8 of example.com.")
+            raise HTTPException(400, "Invalid IP address or hostname, e.g. 8.8.8.8 or example.com.")
         addr = validate.ip(await resolve_host(host))
 
-    result = {"ip": str(addr), "versie": f"IPv{addr.version}", "reverse_dns": await reverse_dns(str(addr))}
+    result = {"ip": str(addr), "version": f"IPv{addr.version}", "reverse_dns": await reverse_dns(str(addr))}
     if not addr.is_global:
-        # Privé (192.168.x.x), loopback, ... hebben geen publieke locatie
-        result["opmerking"] = "Privé of gereserveerd adres: geen geolocatie mogelijk."
-        history.add("ip", query, "privé/gereserveerd adres")
+        # Private (192.168.x.x), loopback, ... addresses have no public location
+        result["note"] = "Private or reserved address: no geolocation possible."
+        history.add("ip", query, "private/reserved address")
         return result
     geo = result["geo"] = await geolocate(str(addr))
-    history.add("ip", query, f"{geo.get('stad')}, {geo.get('land')} - {geo.get('isp')}")
+    history.add("ip", query, f"{geo.get('city')}, {geo.get('country')} - {geo.get('isp')}")
     return result

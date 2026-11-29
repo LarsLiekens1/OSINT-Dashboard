@@ -1,7 +1,7 @@
-// Herbruikbare UI-bouwstenen zodat alle tool-pagina's dezelfde stijl hebben.
+// Reusable UI building blocks so all tool pages share the same style.
 import { useSearchParams } from 'react-router-dom'
 
-// Zoekterm uit de URL (?q=...), bv. als je vanuit de geschiedenis komt
+// Search term from the URL (?q=...), e.g. when coming from the history page
 export function useInitialQuery() {
   const [params] = useSearchParams()
   return params.get('q') || ''
@@ -56,8 +56,8 @@ export function Button({ children, variant = 'primary', className = '', ...props
   )
 }
 
-// Formulier met één invoerveld + knop (gebruikt door de meeste tools)
-export function SearchForm({ value, onChange, onSubmit, placeholder, loading, button = 'Zoeken', children }) {
+// Form with one input field + button (used by most tools)
+export function SearchForm({ value, onChange, onSubmit, placeholder, loading, button = 'Search', children }) {
   return (
     <form
       onSubmit={(e) => {
@@ -69,7 +69,7 @@ export function SearchForm({ value, onChange, onSubmit, placeholder, loading, bu
       <Input className="min-w-64 flex-1" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoFocus />
       {children}
       <Button type="submit" disabled={loading || !value.trim()}>
-        {loading ? 'Bezig...' : button}
+        {loading ? 'Working...' : button}
       </Button>
     </form>
   )
@@ -84,7 +84,7 @@ export function ErrorBox({ error }) {
   )
 }
 
-export function Spinner({ text = 'Bezig...' }) {
+export function Spinner({ text = 'Working...' }) {
   return (
     <div className="flex items-center gap-2 font-mono text-sm text-zinc-400">
       <span className="h-3 w-3 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent" />
@@ -93,10 +93,10 @@ export function Spinner({ text = 'Bezig...' }) {
   )
 }
 
-// Tabel met label/waarde-rijen; objecten en lijsten worden als JSON getoond
+// Table with label/value rows; simple lists are joined, objects shown as JSON
 export function KeyValue({ data }) {
   const entries = Object.entries(data || {})
-  if (!entries.length) return <p className="text-sm text-zinc-500">Geen gegevens.</p>
+  if (!entries.length) return <p className="text-sm text-zinc-500">No data.</p>
   return (
     <table className="w-full text-sm">
       <tbody>
@@ -113,13 +113,13 @@ export function KeyValue({ data }) {
 
 function formatValue(v) {
   if (v === null || v === undefined || v === '') return <span className="text-zinc-600">-</span>
-  if (typeof v === 'boolean') return v ? 'ja' : 'nee'
+  if (typeof v === 'boolean') return v ? 'yes' : 'no'
   if (Array.isArray(v) && v.every((x) => typeof x !== 'object')) return v.length ? v.join(', ') : '-'
   if (typeof v === 'object') return JSON.stringify(v)
   return String(v)
 }
 
-// Gekleurd statuslabel (bv. gevonden / niet gevonden / fout)
+// Coloured status label (e.g. found / not found / error)
 export function Pill({ tone = 'zinc', children }) {
   const tones = {
     green: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',

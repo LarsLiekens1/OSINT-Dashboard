@@ -1,6 +1,6 @@
-# Startpunt van de backend: toont de banner en start uvicorn met een rustige log.
-#   python run.py            -> normaal starten
-#   python run.py --reload   -> herstart automatisch bij codewijzigingen (development)
+# Backend entry point: shows the banner and starts uvicorn with quiet logging.
+#   python run.py            -> normal start
+#   python run.py --reload   -> restarts automatically on code changes (development)
 import sys
 
 import uvicorn
@@ -16,6 +16,6 @@ if __name__ == "__main__":
         host=config.HOST,
         port=config.PORT,
         reload="--reload" in sys.argv,
-        access_log=False,     # onze eigen middleware logt al elk request
-        log_level="warning",  # alleen waarschuwingen/fouten van uvicorn zelf
+        access_log=False,     # our own middleware already logs every request
+        log_level="warning",  # only warnings/errors from uvicorn itself
     )
