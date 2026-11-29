@@ -5,6 +5,7 @@ import Home from './pages/Home.jsx'
 import History from './pages/History.jsx'
 import UsernameSearch from './pages/UsernameSearch.jsx'
 import Metadata from './pages/Metadata.jsx'
+import GithubOsint from './pages/GithubOsint.jsx'
 import DomainRecon from './pages/DomainRecon.jsx'
 import IpLookup from './pages/IpLookup.jsx'
 import AsnLookup from './pages/AsnLookup.jsx'
@@ -20,6 +21,7 @@ import { TOOLS } from './tools.js'
 const PAGES = {
   username: UsernameSearch,
   metadata: Metadata,
+  github: GithubOsint,
   domain: DomainRecon,
   ip: IpLookup,
   asn: AsnLookup,

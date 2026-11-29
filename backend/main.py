@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 import config
 import history
 import terminal
-from tools import asn, breach, domain, dorks, email_check, ip, metadata, password, phone, username, wayback
+from tools import asn, breach, domain, dorks, email_check, github, ip, metadata, password, phone, username, wayback
 
 app = FastAPI(title="OSINT Dashboard API", version="1.0.0")
 
@@ -55,6 +55,7 @@ async def validation_error(request: Request, exc: RequestValidationError):
 # Every tool is a module with its own router; everything lives under /api
 MODULES = {
     "username": username,
+    "github": github,
     "metadata": metadata,
     "domain": domain,
     "ip": ip,
