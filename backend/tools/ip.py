@@ -1,4 +1,7 @@
-# IP lookup: geolocation + ASN/ISP via a free API, and reverse DNS (PTR record).
+# IP lookup: geolocation + ASN/ISP via a free API, reverse DNS (PTR record),
+# and open ports / known vulnerabilities from Shodan InternetDB.
+import asyncio
+
 import dns.asyncresolver
 import dns.exception
 import dns.resolver
@@ -53,6 +56,40 @@ async def geolocate(ip: str) -> dict:
             "lat": d.get("lat"), "lon": d.get("lon")}
 
 
+# Well-known ports -> service name; "risky" ones should normally never be open to the internet
+PORTS = {
+    21: "FTP", 22: "SSH", 23: "Telnet", 25: "SMTP", 53: "DNS", 80: "HTTP", 110: "POP3", 123: "NTP", 143: "IMAP", 161: "SNMP",
+    389: "LDAP", 443: "HTTPS", 445: "SMB", 465: "SMTPS", 500: "IPsec/IKE", 587: "SMTP submission", 993: "IMAPS",
+    995: "POP3S", 1433: "MS SQL", 1701: "L2TP", 1723: "PPTP VPN", 1883: "MQTT", 2082: "cPanel", 2083: "cPanel (SSL)",
+    2086: "WHM", 2087: "WHM (SSL)", 2095: "Webmail", 2096: "Webmail (SSL)", 3306: "MySQL", 3389: "RDP (Remote Desktop)",
+    5060: "SIP (VoIP)", 5432: "PostgreSQL", 5900: "VNC", 6379: "Redis", 8080: "HTTP (alt)", 8443: "HTTPS (alt)",
+    8880: "HTTP (alt)", 9200: "Elasticsearch", 11211: "Memcached", 27017: "MongoDB",
+}
+RISKY = {21, 23, 445, 1433, 3306, 3389, 5432, 5900, 6379, 9200, 11211, 27017}
+
+
+async def open_ports(ip: str) -> dict:
+    # Shodan InternetDB: free, no key. Shodan scans the whole internet continuously;
+    # we only READ its results, we never scan anything ourselves.
+    try:
+        r = await net.get(f"https://internetdb.shodan.io/{ip}", timeout=10)
+    except HTTPException as e:
+        return {"error": e.detail}
+    if r.status_code == 404:
+        return {"ports": [], "vulns": [], "hostnames": [], "cpes": [], "tags": [], "note": "Shodan has no data for this IP."}
+    if r.status_code != 200:
+        return {"error": f"InternetDB returned HTTP {r.status_code}."}
+    d = r.json()
+    ports = [{"port": p, "service": PORTS.get(p, "unknown"), "risky": p in RISKY} for p in sorted(d.get("ports", []))]
+    return {
+        "ports": ports,
+        "vulns": sorted(d.get("vulns", [])),  # known CVEs for the detected software versions
+        "hostnames": d.get("hostnames", [])[:50],
+        "cpes": d.get("cpes", []),  # detected software (CPE = standard software identifier)
+        "tags": d.get("tags", []),
+    }
+
+
 @router.get("/ip")
 async def ip_lookup(ip: str = Query(..., max_length=260)):
     query = ip.strip()
@@ -71,6 +108,11 @@ async def ip_lookup(ip: str = Query(..., max_length=260)):
         result["note"] = "Private or reserved address: no geolocation possible."
         history.add("ip", query, "private/reserved address")
         return result
-    geo = result["geo"] = await geolocate(str(addr))
-    history.add("ip", query, f"{geo.get('city')}, {geo.get('country')} - {geo.get('isp')}")
+    # Geolocation and open ports in parallel
+    geo, ports = await asyncio.gather(geolocate(str(addr)), open_ports(str(addr)))
+    result["geo"], result["shodan"] = geo, ports
+    summary = f"{geo.get('city')}, {geo.get('country')} - {geo.get('isp')}"
+    if ports.get("ports"):
+        summary += f" - {len(ports['ports'])} open ports"
+    history.add("ip", query, summary)
     return result
